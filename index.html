@@ -663,6 +663,14 @@
       justify-content: space-between;
       gap: 10px;
     }
+    #rest-timer-bar.mini {
+      left: auto; right: 10px; transform: none;
+      width: auto; padding: 6px 12px 6px 8px; border-radius: 999px;
+    }
+    #rest-timer-bar.mini > div:last-child,
+    #rest-timer-bar.mini > div:first-child > div:last-child > div:first-child { display: none; }
+    #rest-timer-bar.mini #rest-timer-display { font-size: 20px !important; }
+    #rest-timer-bar.mini > div:first-child > div:first-child { zoom: 0.75; }
     .rt-btn {
       min-height: 42px;
       padding: 0 13px;
@@ -1628,7 +1636,7 @@
 
     <!-- Floating Rest Timer Bar (Enlarged) -->
     <div id="rest-timer-bar" class="hidden">
-      <div class="row-center" style="gap:11px;">
+      <div class="row-center" style="gap:11px;cursor:pointer;" onclick="toggleRestTimerSize()" title="Tap to shrink or enlarge">
         <div style="position:relative;width:46px;height:46px;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
           <svg width="46" height="46" viewBox="0 0 46 46" style="transform:rotate(-90deg);">
             <circle cx="23" cy="23" r="19" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="3.5"></circle>
@@ -1718,8 +1726,8 @@
   <script>
 
     const STORAGE_KEY = 'rp_hypertrophy_tracker_live_state';
-    const APP_VERSION = 'v39.9';
-    const APP_UPDATED_AT = '22.12.2026 • 10:07';
+    const APP_VERSION = 'v40';
+    const APP_UPDATED_AT = '22.12.2026 • 23:15';
 
     // Register Offline PWA Service Worker (sw.js)
     let pwaOfflineStatus = 'Checking...';
@@ -1952,6 +1960,21 @@
           if (!ex.author) {
             ex.author = String(ex.id || '').startsWith('rp_ex_') ? 'Built-in' : 'Custom';
           }
+        });
+      }
+      if (state.activeMeso && state.activeMeso.weeks && Array.isArray(state.history)) {
+        // v40: link finished days to their history entry and copy the duration there
+        if (!state.activeMeso.id) state.activeMeso.id = uid('meso');
+        Object.keys(state.activeMeso.weeks).forEach(wk => {
+          Object.keys(state.activeMeso.weeks[wk] || {}).forEach(dk => {
+            const dd = state.activeMeso.weeks[wk][dk];
+            if (!dd || !dd.completed || dd.skipped) return;
+            const entry = findHistoryEntryForDay(state.activeMeso, wk, dk);
+            if (!entry) return;
+            dd.historyId = entry.id;
+            entry.mesoId = state.activeMeso.id;
+            if (!entry.durationSec && Number(dd.durationSeconds) > 0) entry.durationSec = Math.round(dd.durationSeconds);
+          });
         });
       }
       if (state.activeMeso && state.activeMeso.weeks) {
@@ -2496,6 +2519,7 @@
       if (allSetsLogged) {
         collapsedFeedbackSlots[fbKey] = false;
       }
+      syncCompletedDayToHistory();
       saveState();
       render();
     }
@@ -2620,6 +2644,7 @@
       dayData.elapsedBeforePauseSec = sec;
       dayData.durationSeconds = sec;
       dayData.timerPaused = true;
+      syncCompletedDayToHistory();
       saveState();
       closeModal();
       render();
@@ -2690,7 +2715,17 @@
         });
       };
       if (state.activeMeso) collectMeso(state.activeMeso);
-      (state.pastMesos || []).forEach(collectMeso);
+      // Finished mesocycles: durations live in history
+      (state.history || []).forEach(h => {
+        if (!h || !(Number(h.durationSec) > 0)) return;
+        if (state.activeMeso && h.mesoId === state.activeMeso.id) return;
+        const dt = new Date(h.date);
+        records.push({
+          mesoName: h.mesoName || 'Mesocycle', week: Number(h.week), day: Number(h.day), dateTs: dt.getTime() || 0,
+          dateStr: dt.toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit', year: '2-digit' }),
+          durationSeconds: Number(h.durationSec), loggedSets: Number(h.setsCompleted) || 0
+        });
+      });
 
       records.sort((a, b) => b.dateTs - a.dateTs);
       const timed = records.filter(r => r.durationSeconds > 0);
@@ -2722,11 +2757,46 @@
       `);
     }
 
+    // v40: the rest timer survives a page reload
+    const REST_KEY = 'rp_rest_timer_v1';
+    let restTimerTotalSec = 90;
+
+    function saveRestTimer() {
+      try {
+        if (restTimerEndTime) localStorage.setItem(REST_KEY, JSON.stringify({ end: restTimerEndTime, total: restTimerTotalSec }));
+        else localStorage.removeItem(REST_KEY);
+      } catch (e) {}
+    }
+
+    function resumeRestTimer() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(REST_KEY) || 'null');
+        const left = saved ? saved.end - Date.now() : 0;
+        if (!(left > 0) || left > 3600 * 1000 || !state.settings.restTimerEnabled) {
+          localStorage.removeItem(REST_KEY);
+          return;
+        }
+        restTimerEndTime = saved.end;
+        restTimerTotalSec = Number(saved.total) || 90;
+        updateRestTimerUI(Math.ceil(left / 1000));
+        clearInterval(restTimerInterval);
+        restTimerInterval = setInterval(tickRestTimer, 250);
+      } catch (e) {}
+    }
+
+    function toggleRestTimerSize() {
+      const mini = document.getElementById('rest-timer-bar').classList.toggle('mini');
+      state.settings.restTimerMini = mini;
+      saveState();
+    }
+
     function startRestTimer(exerciseId = null) {
       if (!state.settings.restTimerEnabled) return;
       const dur = getRestSecondsForExercise(exerciseId);
       if (!dur || dur <= 0) return;
       restTimerEndTime = Date.now() + dur * 1000;
+      restTimerTotalSec = dur;
+      saveRestTimer();
       document.getElementById('rest-timer-bar').classList.remove('hidden');
       updateRestTimerUI(dur);
       clearInterval(restTimerInterval);
@@ -2737,6 +2807,8 @@
       if (!restTimerEndTime) return;
       const now = Date.now();
       restTimerEndTime = Math.max(now + 5000, restTimerEndTime + delta * 1000);
+      restTimerTotalSec = Math.max(restTimerTotalSec, Math.ceil((restTimerEndTime - now) / 1000));
+      saveRestTimer();
       tickRestTimer();
     }
 
@@ -2744,6 +2816,7 @@
       clearInterval(restTimerInterval);
       restTimerInterval = null;
       restTimerEndTime = 0;
+      saveRestTimer();
       document.getElementById('rest-timer-bar').classList.add('hidden');
     }
 
@@ -2760,10 +2833,11 @@
         return;
       }
       bar.classList.remove('hidden');
+      bar.classList.toggle('mini', !!state?.settings?.restTimerMini);
       const mins = Math.floor(rem / 60);
       const secs = rem % 60;
       disp.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-      const total = Math.max(1, Number(state?.settings?.restTimerSeconds) || 90);
+      const total = Math.max(1, restTimerTotalSec);
       const ratio = Math.max(0, Math.min(1, rem / total));
       const circ = 2 * Math.PI * 19;
       const ring = document.getElementById('rest-ring-circle');
@@ -2895,8 +2969,10 @@
         if (ratio >= 1.015 || (Math.abs(actualW - prevW) < 0.01 && actualR > prevR) || (actualW > prevW && actualR >= prevR)) {
           trend = 'up';
         } else if (!isDeload && ratio < 0.965) {
-          // True drop in performance (>3.5% lower e1RM outside deload)
-          trend = 'down';
+          // True drop (>3.5% lower e1RM outside deload), unless the recommended reps were reached
+          const arrowDelta = state?.activeMeso ? getRirRepDelta(state.activeMeso, state.activeMeso.currentWeek, state.activeMeso.currentDay) : 0;
+          const rec = getDynamicRecommendedReps(set, fallbackTargetSet, arrowDelta);
+          trend = (rec.reps !== '' && actualR >= Number(rec.reps)) ? 'same' : 'down';
         } else {
           trend = 'same';
         }
@@ -3782,6 +3858,7 @@
         });
       }
 
+      syncCompletedDayToHistory();
       saveState();
       if (set.logged) render();
     }
@@ -3822,12 +3899,14 @@
           const exInfoNow = getExerciseById(wex.exerciseId);
           showToast(`🏆 New PR on ${exInfoNow.name}! (${set.weight}${state.settings.unit} × ${set.reps})`);
         }
+        syncCompletedDayToHistory();
         saveState();
-        startRestTimer(wex.exerciseId);
+        if (!meso.weeks[w][d].completed) startRestTimer(wex.exerciseId);
       } else {
         set.logged = false;
         set.reps = '';
         set.repsUserEdited = false;
+        syncCompletedDayToHistory();
         saveState();
       }
       render();
@@ -3855,6 +3934,7 @@
         repEl.value = nextVal;
         repEl.className = 'set-input bright';
       }
+      syncCompletedDayToHistory();
       saveState();
       if (set.logged) render();
     }
@@ -3959,6 +4039,7 @@
         return;
       }
       ex.sets.pop();
+      syncCompletedDayToHistory();
       saveState();
       closeModal();
       render();
@@ -3979,6 +4060,7 @@
       if (allSetsLogged && allFbFilled) {
         collapsedFeedbackSlots[fbKey] = false;
       }
+      syncCompletedDayToHistory();
       saveState();
       render();
     }
@@ -4024,6 +4106,53 @@
     // =========================================================================
     // PROGRESSIVE OVERLOAD ENGINE (INTEGRATING PUMP, SORENESS, JOINT PAIN, WORKLOAD)
     // =========================================================================
+    // v40: find the history entry that belongs to a day of the active meso
+    function findHistoryEntryForDay(meso, w, d) {
+      const dayData = meso?.weeks?.[w]?.[d];
+      if (!dayData || !Array.isArray(state.history)) return null;
+      if (dayData.historyId) {
+        const byId = state.history.find(h => h && h.id === dayData.historyId);
+        if (byId) return byId;
+      }
+      const sameSlot = h => h && Number(h.week) === Number(w) && Number(h.day) === Number(d);
+      const byMeso = state.history.find(h => sameSlot(h) && h.mesoId && h.mesoId === meso.id);
+      if (byMeso) return byMeso;
+      // Entries saved before v40 have no mesoId: name + date must agree, because meso names can repeat
+      const doneAt = Date.parse(dayData.completedAt || '');
+      if (!doneAt) return null;
+      return state.history.find(h => sameSlot(h) && !h.mesoId && h.mesoName === meso.name
+        && Math.abs((Date.parse(h.date || '') || 0) - doneAt) < 36 * 3600 * 1000) || null;
+    }
+
+    function buildHistoryExercises(dayData) {
+      return dayData.exercises.map(wex => ({
+        slotId: wex.slotId,
+        exerciseId: wex.exerciseId,
+        feedback: wex.feedback || null,
+        sets: wex.sets.filter(s => s.logged).map(s => ({ weight: Number(s.weight) || 0, reps: Number(s.reps) || 0 }))
+      })).filter(e => e.sets.length > 0);
+    }
+
+    // v40: keep history in step when an already finished workout is edited
+    function syncCompletedDayToHistory() {
+      const meso = state.activeMeso;
+      if (!meso) return;
+      const w = meso.currentWeek;
+      const d = meso.currentDay;
+      const dayData = meso.weeks?.[w]?.[d];
+      if (!dayData || !dayData.completed) return;
+      const entry = findHistoryEntryForDay(meso, w, d);
+      if (!entry) return;
+      const exercises = buildHistoryExercises(dayData);
+      if (exercises.length === 0) return;
+      dayData.historyId = entry.id;
+      entry.exercises = exercises;
+      entry.setsCompleted = exercises.reduce((a, e) => a + e.sets.length, 0);
+      entry.totalVolume = Math.round(exercises.reduce((a, e) => a + e.sets.reduce((b, x) => b + x.weight * x.reps, 0), 0));
+      if (dayData.bodyweight) entry.bodyweight = dayData.bodyweight;
+      if (Number(dayData.durationSeconds) > 0) entry.durationSec = Math.round(dayData.durationSeconds);
+    }
+
     function finishWorkout() {
       const meso = state.activeMeso;
       const w = meso.currentWeek;
@@ -4050,12 +4179,15 @@
         return;
       }
 
+      const existingEntry = findHistoryEntryForDay(meso, w, d);
+      const isResave = !!(dayData.completed && existingEntry);
       dayData.durationSeconds = getWorkoutDurationSeconds(dayData);
       dayData.startedAt = null;
       dayData.timerPaused = true;
       dayData.completed = true;
-      dayData.completedAt = new Date().toISOString();
-      state.settings.workoutsSinceBackup = (state.settings.workoutsSinceBackup || 0) + 1;
+      dayData.skipped = false;
+      if (!isResave || !dayData.completedAt) dayData.completedAt = new Date().toISOString();
+      if (!isResave) state.settings.workoutsSinceBackup = (state.settings.workoutsSinceBackup || 0) + 1;
 
       let prsHitCount = 0;
       const prHitNames = [];
@@ -4069,25 +4201,31 @@
 
       const sessionBodyweight = dayData.bodyweight || state.settings.lastBodyweight || null;
 
-      state.history.unshift({
-        id: uid('hist'),
-        date: new Date().toISOString(),
+      const histEntry = {
+        id: existingEntry ? existingEntry.id : uid('hist'),
+        date: isResave ? existingEntry.date : new Date().toISOString(),
+        mesoId: meso.id,
         mesoName: meso.name,
         week: w,
         day: d,
         totalWeeks: meso.totalWeeks,
         isDeload: isDeloadWeek(w, meso.totalWeeks),
-        bodyweight: sessionBodyweight,
+        bodyweight: (isResave && !dayData.bodyweight) ? (existingEntry.bodyweight || null) : sessionBodyweight,
         prsHit: prsHitCount,
         totalVolume: Math.round(totalVolume),
         setsCompleted,
-        exercises: dayData.exercises.map(wex => ({
-          slotId: wex.slotId,
-          exerciseId: wex.exerciseId,
-          feedback: wex.feedback || null,
-          sets: wex.sets.filter(s => s.logged).map(s => ({ weight: Number(s.weight) || 0, reps: Number(s.reps) || 0 }))
-        })).filter(e => e.sets.length > 0)
-      });
+        durationSec: dayData.durationSeconds || (isResave && existingEntry.durationSec) || null,
+        exercises: buildHistoryExercises(dayData)
+      };
+      if (isResave) {
+        // Re-saving updates the same entry instead of adding a second one
+        state.history[state.history.indexOf(existingEntry)] = histEntry;
+      } else {
+        // Redone after a reset: replace the old entry and move it to the front (history is newest-first)
+        if (existingEntry) state.history.splice(state.history.indexOf(existingEntry), 1);
+        state.history.unshift(histEntry);
+      }
+      dayData.historyId = histEntry.id;
 
       // 1. Day-to-Day sync within the same week (respecting Pump, Soreness, Joint Pain & Workload)
       dayData.exercises.forEach(currEx => {
@@ -4131,6 +4269,8 @@
                 syncNote = targetCount > fEx.sets.length ? `Synced +1 set, +1 rep (D${d})` : `Synced +1 rep from D${d}`;
               }
 
+              if (fEx.syncedFromDay === d) targetCount = Math.min(targetCount, fEx.sets.length); // already adjusted by this day
+              fEx.syncedFromDay = d;
               fEx.progressionNote = syncNote;
               fEx.sets = Array.from({ length: targetCount }, (_, sIdx) => {
                 const src = logged[Math.min(sIdx, logged.length - 1)];
@@ -4154,13 +4294,16 @@
 
       // 2. Week-to-Week auto-progression with Pump + Soreness + Joint Pain + Workload
       const nextWeek = w + 1;
-      if (nextWeek <= meso.totalWeeks && meso.weeks[nextWeek] && meso.weeks[nextWeek][d]) {
+      if (nextWeek <= meso.totalWeeks && meso.weeks[nextWeek] && meso.weeks[nextWeek][d] && !meso.weeks[nextWeek][d].completed) {
         const nextDayData = meso.weeks[nextWeek][d];
         const isNextDeload = isDeloadWeek(nextWeek, meso.totalWeeks);
 
         dayData.exercises.forEach((currEx, exPos) => {
-          const nextEx = nextDayData.exercises.find(e => e.slotId === currEx.slotId) || nextDayData.exercises[exPos];
-          if (!nextEx) return;
+          // Targets may only go to the same exercise, never to a different one in the same slot
+          const sameEx = nextDayData.exercises.filter(e => e.exerciseId === currEx.exerciseId);
+          const nextEx = sameEx.find(e => e.slotId === currEx.slotId)
+            || sameEx.find(e => !dayData.exercises.some(x => x.slotId === e.slotId));
+          if (!nextEx || nextEx.sets.some(s => s.logged)) return;
 
           const logged = currEx.sets.filter(s => s.logged);
           if (logged.length === 0) return;
@@ -4252,7 +4395,11 @@
         nextD = 1;
         nextW = w + 1;
       }
-      if (nextW <= meso.totalWeeks) {
+      if (isResave || existingEntry) {
+        const pos = resolveLatestActiveWorkoutPosition(meso);
+        meso.currentWeek = pos.week;
+        meso.currentDay = pos.day;
+      } else if (nextW <= meso.totalWeeks) {
         meso.currentWeek = nextW;
         meso.currentDay = nextD;
       }
@@ -6269,10 +6416,58 @@
     }
 
     function setUnit(u) {
+      const from = state.settings.unit || 'kg';
+      if (u === from) return;
+      openModal(`
+        <div class="modal-head">
+          <h3 style="margin:0;font-size:16px;font-weight:700;color:#fff;">Switch ${from} → ${u}</h3>
+          <button onclick="closeModal()" class="icon-btn-sm">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="sub-text" style="line-height:1.45;">Convert saved weights too? Example: 50 ${from} becomes ${convertWeight(50, from, u)} ${u}.</div>
+          <button onclick="applyUnit('${u}', true)" class="btn-primary" style="padding:12px;">Convert all weights</button>
+          <button onclick="applyUnit('${u}', false)" class="btn-secondary">Change label only</button>
+        </div>
+      `);
+    }
+
+    function convertWeight(val, from, to) {
+      const n = Number(val);
+      if (val === '' || val === null || val === undefined || !Number.isFinite(n) || n === 0 || from === to) return val;
+      const raw = to === 'lbs' ? n * 2.2046226218 : n / 2.2046226218;
+      const snapped = Math.round(raw * 4) / 4;
+      if (Math.abs(raw - snapped) < (to === 'lbs' ? 0.0126 : 0.0057)) return snapped; // so 135 lbs → kg → lbs is 135 again
+      return Math.round(raw * 100) / 100;
+    }
+
+    function applyUnit(u, convert) {
+      const from = state.settings.unit || 'kg';
+      if (u !== from && convert) {
+        const conv = v => convertWeight(v, from, u);
+        const convSet = x => {
+          if (!x) return;
+          if (x.weight !== undefined) x.weight = conv(x.weight);
+          if (x.targetWeight !== undefined) x.targetWeight = conv(x.targetWeight);
+        };
+        const f = u === 'lbs' ? 2.2046226218 : 1 / 2.2046226218;
+        (state.history || []).forEach(h => {
+          (h.exercises || []).forEach(e => (e.sets || []).forEach(convSet));
+          if (h.bodyweight) h.bodyweight = conv(h.bodyweight);
+          if (h.totalVolume) h.totalVolume = Math.round(h.totalVolume * f);
+        });
+        Object.values(state.activeMeso?.weeks || {}).forEach(wk => Object.values(wk || {}).forEach(dd => {
+          if (dd.bodyweight) dd.bodyweight = conv(dd.bodyweight);
+          (dd.exercises || []).forEach(e => (e.sets || []).forEach(convSet));
+        }));
+        (state.pastMesos || []).forEach(pm => (pm?.lastWorkingWeekTemplate?.days || []).forEach(dd =>
+          (dd.exercises || []).forEach(e => (e.prevSets || []).forEach(convSet))));
+        if (state.settings.lastBodyweight) state.settings.lastBodyweight = conv(state.settings.lastBodyweight);
+      }
       state.settings.unit = u;
       saveState();
+      closeModal();
       render();
-      showToast(`Weight unit set to ${u}.`);
+      showToast(convert ? `All weights converted to ${u}.` : `Weight label set to ${u}.`);
     }
 
     function toggleSetting(key) {
@@ -7034,6 +7229,7 @@
         dayData.bodyweight = Math.round(val * 10) / 10;
         state.settings.lastBodyweight = dayData.bodyweight;
       }
+      syncCompletedDayToHistory();
       saveState();
       closeModal();
       render();
@@ -7115,9 +7311,16 @@
     function resetCurrentDay() {
       const meso = state.activeMeso;
       const dayData = meso.weeks[meso.currentWeek][meso.currentDay];
+      const prevEntry = dayData.completed ? findHistoryEntryForDay(meso, meso.currentWeek, meso.currentDay) : null;
+      if (prevEntry) dayData.historyId = prevEntry.id; // finishing again replaces this entry
       dayData.completed = false;
       dayData.skipped = false;
       dayData.completedAt = null;
+      dayData.startedAt = null;
+      dayData.elapsedBeforePauseSec = 0;
+      dayData.durationSeconds = 0;
+      dayData.timerPaused = false;
+      stopRestTimer();
       dayData.exercises.forEach(ex => {
         ex.feedback = { pump: null, soreness: null, jointPain: null, workload: null };
         ex.sets.forEach(s => { s.logged = false; s.skipped = false; s.reps = ''; s.repsUserEdited = false; });
@@ -7232,6 +7435,7 @@
     function removeExerciseFromDay(exIdx) {
       const meso = state.activeMeso;
       meso.weeks[meso.currentWeek][meso.currentDay].exercises.splice(exIdx, 1);
+      syncCompletedDayToHistory();
       saveState();
       closeModal();
       render();
@@ -7247,17 +7451,33 @@
       const w = meso.currentWeek;
       const d = meso.currentDay;
       const targetEx = meso.weeks[w][d].exercises[exIdx];
-      targetEx.exerciseId = newExerciseId;
+      const oldExerciseId = targetEx.exerciseId;
+      if (oldExerciseId === newExerciseId) { closeModal(); return; }
+      if (targetEx.sets.some(s => s.logged) && !confirm('Swap exercise? Sets already logged for it on this day will be cleared.')) return;
+      const exInfo = getExerciseById(newExerciseId);
       const prev = getLatestLoggedExercisePerformance(newExerciseId, w, d);
-      if (prev) {
-        const plan = computeOverloadPlan(targetEx.sets.length, prev, w, meso.totalWeeks, state.settings.unit);
-        targetEx.progressionNote = plan.note;
-        targetEx.sets = plan.sets;
+      // Same slot in this and all later unfinished weeks; without history the weights start empty
+      const applyTo = (ex, wk) => {
+        const isDl = isDeloadWeek(wk, meso.totalWeeks);
+        const count = (isDl && wk !== w) ? ex.sets.length * 2 : ex.sets.length;
+        const plan = computeOverloadPlan(count, prev, wk, meso.totalWeeks, state.settings.unit, exInfo);
+        ex.exerciseId = newExerciseId;
+        ex.progressionNote = plan.note;
+        ex.feedback = { pump: null, soreness: null, jointPain: null, workload: null };
+        ex.sets = plan.sets;
+      };
+      applyTo(targetEx, w);
+      for (let wk = w + 1; wk <= meso.totalWeeks; wk++) {
+        const dayObj = meso.weeks[wk]?.[d];
+        if (!dayObj || dayObj.completed) continue;
+        const ex = dayObj.exercises.find(e => e.slotId === targetEx.slotId && e.exerciseId === oldExerciseId);
+        if (ex && !ex.sets.some(s => s.logged)) applyTo(ex, wk);
       }
+      syncCompletedDayToHistory();
       saveState();
       closeModal();
       render();
-      showToast('Exercise swapped with overload targets.');
+      showToast(prev ? 'Exercise swapped for the rest of this meso.' : 'Exercise swapped. No history yet: enter your weight.');
     }
 
     function openAddExerciseToDayModal() {
@@ -7269,7 +7489,7 @@
       const w = meso.currentWeek;
       const d = meso.currentDay;
       const prev = getLatestLoggedExercisePerformance(exerciseId, w, d);
-      const plan = computeOverloadPlan(3, prev, w, meso.totalWeeks, state.settings.unit);
+      const plan = computeOverloadPlan(3, prev, w, meso.totalWeeks, state.settings.unit, getExerciseById(exerciseId));
       meso.weeks[w][d].exercises.push({
         slotId: uid('slot'),
         exerciseId,
@@ -7614,6 +7834,7 @@
       loadState();
       switchTab('workout');
       startWorkoutTimerTicker();
+      resumeRestTimer();
     };
   </script>
 </body>
