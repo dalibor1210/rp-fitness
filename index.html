@@ -1585,6 +1585,40 @@
       color: #fde68a;
     }
 
+
+    /* v39.9 Clickable Target RIR Pill & Picker */
+    .pill-target {
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .pill-target:active {
+      transform: scale(0.97);
+    }
+    .pill-target.custom-rir {
+      border-color: var(--emerald-border);
+      background: var(--emerald-soft);
+      color: #ffffff;
+    }
+    .rir-opt-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--bg-sub);
+      border: 1px solid var(--border-soft);
+      color: #f4f4f5;
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .rir-opt-btn.active {
+      border-color: var(--emerald-border);
+      background: var(--emerald-soft);
+      color: #ffffff;
+    }
+
   </style>
 </head>
 <body>
@@ -1684,8 +1718,8 @@
   <script>
 
     const STORAGE_KEY = 'rp_hypertrophy_tracker_live_state';
-    const APP_VERSION = 'v39.8';
-    const APP_UPDATED_AT = '19.12.2026 • 17:56';
+    const APP_VERSION = 'v39.9';
+    const APP_UPDATED_AT = '22.12.2026 • 10:07';
 
     // Register Offline PWA Service Worker (sw.js)
     let pwaOfflineStatus = 'Checking...';
@@ -2080,10 +2114,177 @@
       return w >= 5;
     }
 
-    function getTargetRIR(week, totalWeeks) {
+    function getDefaultTargetRIR(week, totalWeeks) {
       if (isDeloadWeek(week, totalWeeks)) return 'Deload';
       const map = { 1: '3 RIR', 2: '2 RIR', 3: '1 RIR', 4: '0 RIR', 5: '0 RIR' };
       return map[week] || '0 RIR';
+    }
+
+    function getTargetRIR(week, totalWeeks, meso = null, day = null) {
+      if (meso) {
+        if (day !== null && meso.weeks?.[week]?.[day]?.rirOverride) {
+          return meso.weeks[week][day].rirOverride;
+        }
+        if (meso.weekRirOverrides && meso.weekRirOverrides[week]) {
+          return meso.weekRirOverrides[week];
+        }
+        if (meso.rirOverride) {
+          return meso.rirOverride;
+        }
+      }
+      return getDefaultTargetRIR(week, totalWeeks);
+    }
+
+    function parseRirNumber(rirStr) {
+      if (rirStr === '0 RIR') return 0;
+      if (rirStr === '1 RIR') return 1;
+      if (rirStr === '2 RIR') return 2;
+      if (rirStr === '3 RIR') return 3;
+      return null;
+    }
+
+    function getRirRepDelta(meso, w, d) {
+      if (!meso) return 0;
+      const defRir = getDefaultTargetRIR(w, meso.totalWeeks);
+      const actRir = getTargetRIR(w, meso.totalWeeks, meso, d);
+      if (actRir === defRir) return 0;
+      if (actRir === 'Deload') return 'DELOAD';
+      const defNum = parseRirNumber(defRir);
+      const actNum = parseRirNumber(actRir);
+      if (actNum === null) return 0;
+      const baseNum = defNum !== null ? defNum : 2;
+      return baseNum - actNum;
+    }
+
+    let rirPickerScope = 'week';
+
+    function setRirPickerScope(scope) {
+      rirPickerScope = scope;
+      openRirPickerModal(true);
+    }
+
+    function applyTargetRirChoice(value) {
+      const meso = state.activeMeso;
+      if (!meso) return;
+      const w = meso.currentWeek;
+      const d = meso.currentDay;
+      const dayData = meso.weeks[w][d];
+
+      if (value === 'AUTO') {
+        if (rirPickerScope === 'day') {
+          delete dayData.rirOverride;
+        } else if (rirPickerScope === 'week') {
+          delete dayData.rirOverride;
+          if (meso.weekRirOverrides) delete meso.weekRirOverrides[w];
+        } else {
+          delete dayData.rirOverride;
+          if (meso.weekRirOverrides) delete meso.weekRirOverrides[w];
+          delete meso.rirOverride;
+        }
+        saveState();
+        closeModal();
+        render();
+        showToast('Target RIR reset to Auto.');
+        return;
+      }
+
+      if (rirPickerScope === 'day') {
+        dayData.rirOverride = value;
+      } else if (rirPickerScope === 'week') {
+        delete dayData.rirOverride;
+        if (!meso.weekRirOverrides) meso.weekRirOverrides = {};
+        meso.weekRirOverrides[w] = value;
+      } else {
+        delete dayData.rirOverride;
+        if (meso.weekRirOverrides) delete meso.weekRirOverrides[w];
+        meso.rirOverride = value;
+      }
+
+      saveState();
+      closeModal();
+      render();
+      const scopeLabel = rirPickerScope === 'day' ? `W${w} D${d}` : (rirPickerScope === 'week' ? `Week ${w}` : 'whole meso');
+      showToast(`Target set to ${value} (${scopeLabel}).`);
+    }
+
+    function openRirPickerModal(keepScope = false) {
+      const meso = state.activeMeso;
+      if (!meso) return;
+      const w = meso.currentWeek;
+      const d = meso.currentDay;
+      const dayData = meso.weeks[w][d];
+      const defRir = getDefaultTargetRIR(w, meso.totalWeeks);
+      const activeRir = getTargetRIR(w, meso.totalWeeks, meso, d);
+
+      if (!keepScope) {
+        if (dayData.rirOverride) rirPickerScope = 'day';
+        else if (meso.weekRirOverrides && meso.weekRirOverrides[w]) rirPickerScope = 'week';
+        else if (meso.rirOverride) rirPickerScope = 'meso';
+        else rirPickerScope = 'week';
+      }
+
+      const defNum = parseRirNumber(defRir);
+      const opts = [
+        { val: '0 RIR', title: '0 RIR — Full Gas', desc: 'To failure (0 reps left in reserve)' },
+        { val: '1 RIR', title: '1 RIR — Very Hard', desc: '1 rep left in reserve' },
+        { val: '2 RIR', title: '2 RIR — Hard', desc: '2 reps left in reserve' },
+        { val: '3 RIR', title: '3 RIR — Moderate-Hard', desc: '3 reps left in reserve (standard W1)' },
+        { val: 'Deload', title: 'Deload — Recovery', desc: 'Light recovery session' }
+      ];
+
+      const isCustom = !!(dayData.rirOverride || (meso.weekRirOverrides && meso.weekRirOverrides[w]) || meso.rirOverride);
+
+      openModal(`
+        <div class="modal-head">
+          <div>
+            <h3 style="margin:0;font-size:16px;font-weight:700;color:#fff;">Target Effort (RIR)</h3>
+            <div class="sub-text">Week ${w} Day ${d} • Default: ${defRir}</div>
+          </div>
+          <button onclick="closeModal()" class="icon-btn-sm">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div>
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#a1a1aa;margin-bottom:6px;">Apply to</div>
+            <div class="pill-bar" style="grid-template-columns:repeat(3,1fr);">
+              <button onclick="setRirPickerScope('day')" class="pill-item ${rirPickerScope === 'day' ? 'active' : ''}">This Day</button>
+              <button onclick="setRirPickerScope('week')" class="pill-item ${rirPickerScope === 'week' ? 'active' : ''}">Week ${w}</button>
+              <button onclick="setRirPickerScope('meso')" class="pill-item ${rirPickerScope === 'meso' ? 'active' : ''}">Whole Meso</button>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            ${opts.map(o => {
+              const isSelected = activeRir === o.val;
+              const oNum = parseRirNumber(o.val);
+              let deltaBadge = '';
+              if (o.val === 'Deload') {
+                deltaBadge = '<span style="font-size:11px;font-weight:700;color:#38bdf8;">-35% reps</span>';
+              } else if (defNum !== null && oNum !== null && defNum !== oNum) {
+                const diff = defNum - oNum;
+                const sign = diff > 0 ? '+' : '';
+                deltaBadge = `<span style="font-size:11px;font-weight:700;color:${diff > 0 ? 'var(--emerald)' : '#fbbf24'};">${sign}${diff} reps</span>`;
+              }
+              return `
+                <button onclick="applyTargetRirChoice('${o.val}')" class="rir-opt-btn ${isSelected ? 'active' : ''}">
+                  <div>
+                    <div style="font-size:14px;font-weight:700;">${o.title}</div>
+                    <div class="sub-text">${o.desc}</div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                    ${deltaBadge}
+                    ${isSelected ? '<span style="color:var(--emerald);font-weight:900;">✓</span>' : ''}
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div style="display:grid;grid-template-columns:${isCustom ? '1fr auto' : '1fr'};gap:8px;margin-top:2px;">
+            ${isCustom ? `<button onclick="applyTargetRirChoice('AUTO')" class="btn-secondary">Reset to Auto (${defRir})</button>` : ''}
+            <button onclick="closeModal(); openRirHelpModal('${activeRir}')" class="btn-secondary" style="padding:11px 14px;">? RIR Guide</button>
+          </div>
+        </div>
+      `);
     }
 
     function formatTodayDate() {
@@ -2617,17 +2818,24 @@
       return null;
     }
 
-    // Dynamic rep recommendation based on Epley e1RM when weight is adjusted up or down
-    function getDynamicRecommendedReps(set, fallbackTargetSet = null) {
+    // Dynamic rep recommendation based on Epley e1RM + optional RIR delta
+    function getDynamicRecommendedReps(set, fallbackTargetSet = null, rirDelta = 0) {
       const baseW = (set.targetWeight !== undefined && set.targetWeight !== '')
         ? Number(set.targetWeight)
         : (fallbackTargetSet && fallbackTargetSet.weight !== '' ? Number(fallbackTargetSet.weight) : 0);
-      const baseR = (set.targetReps !== undefined && set.targetReps !== '')
+      const rawBaseR = (set.targetReps !== undefined && set.targetReps !== '')
         ? Number(set.targetReps)
         : (fallbackTargetSet && fallbackTargetSet.reps !== '' ? Number(fallbackTargetSet.reps) : 0);
 
-      if (!baseR || baseR <= 0) {
+      if (!rawBaseR || rawBaseR <= 0) {
         return { reps: '', deltaW: 0, isAdjusted: false };
+      }
+
+      let baseR = rawBaseR;
+      if (rirDelta === 'DELOAD') {
+        baseR = Math.max(4, Math.round(rawBaseR * 0.65));
+      } else if (typeof rirDelta === 'number' && rirDelta !== 0) {
+        baseR = Math.max(3, Math.min(40, Math.round(rawBaseR + rirDelta)));
       }
 
       const currW = (set.weight !== undefined && set.weight !== '') ? Number(set.weight) : baseW;
@@ -2693,7 +2901,8 @@
           trend = 'same';
         }
       } else {
-        const dyn = getDynamicRecommendedReps(set, fallbackTargetSet);
+        const activeDelta = state?.activeMeso ? getRirRepDelta(state.activeMeso, state.activeMeso.currentWeek, state.activeMeso.currentDay) : 0;
+        const dyn = getDynamicRecommendedReps(set, fallbackTargetSet, activeDelta);
         const expectedR = dyn.reps !== '' ? Number(dyn.reps) : actualR;
         if (actualR > expectedR) trend = 'up';
         else if (!isDeload && actualR < expectedR - 1) trend = 'down';
@@ -3216,7 +3425,9 @@
       const d = meso.currentDay;
       const dayData = meso.weeks[w][d];
       const unit = state.settings.unit;
-      const targetRir = getTargetRIR(w, meso.totalWeeks);
+      const targetRir = getTargetRIR(w, meso.totalWeeks, meso, d);
+      const rirDelta = getRirRepDelta(meso, w, d);
+      const hasCustomRir = !!(dayData.rirOverride || (meso.weekRirOverrides && meso.weekRirOverrides[w]) || meso.rirOverride);
 
       const totalSets = dayData.exercises.reduce((acc, e) => acc + e.sets.length, 0);
       const loggedSets = dayData.exercises.reduce((acc, e) => acc + e.sets.filter(s => s.logged).length, 0);
@@ -3256,11 +3467,11 @@
           </div>
 
           <div class="row-between" style="margin-top:11px;gap:6px;">
-            <div class="pill-target">
+            <button onclick="openRirPickerModal()" class="pill-target ${hasCustomRir ? 'custom-rir' : ''}" title="Change Target RIR">
               <span class="dot" style="background:${targetRir === 'Deload' ? '#38bdf8' : 'var(--emerald)'}"></span>
-              ${isSimpleMode() ? escapeHtml(getSimpleEffortLabel(targetRir)) : `Target: ${targetRir}`}
-              ${isSimpleMode() ? `<button onclick="openRirHelpModal('${targetRir}')" class="rir-help-btn" title="What is RIR?">?</button>` : ''}
-            </div>
+              <span>${isSimpleMode() ? escapeHtml(getSimpleEffortLabel(targetRir)) : `Target: ${targetRir}`}</span>
+              <span style="font-size:10px;opacity:0.75;margin-left:1px;">▾</span>
+            </button>
             <button onclick="openWorkoutTimerModal()" class="workout-timer-pill ${(dayData.startedAt && !dayData.timerPaused && !dayData.completed) ? 'running' : (getWorkoutDurationSeconds(dayData) > 0 ? 'paused' : '')}" title="Workout Duration">
               <span>⏱</span>
               <span id="workout-timer-text">${formatWorkoutTimerClock(getWorkoutDurationSeconds(dayData))}</span>
@@ -3389,7 +3600,7 @@
                 const isNextActive = !set.logged && !set.skipped && sIdx === nextUnloggedIdx;
                 const fallbackSet = prevLoggedSets ? prevLoggedSets[Math.min(sIdx, prevLoggedSets.length - 1)] : null;
                 const weightPh = (set.targetWeight !== undefined && set.targetWeight !== '') ? set.targetWeight : unit;
-                const dynRec = getDynamicRecommendedReps(set, fallbackSet);
+                const dynRec = getDynamicRecommendedReps(set, fallbackSet, rirDelta);
                 const repPh = dynRec.reps !== '' ? dynRec.reps : 'reps';
                 const recText = getRecommendationText(dynRec, targetRir, unit);
                 return `
@@ -3547,7 +3758,8 @@
         }
       } else if (field === 'weight') {
         const prevLogged = getLatestLoggedExercisePerformance(wex.exerciseId, w, d);
-        const targetRir = getTargetRIR(w, meso.totalWeeks);
+        const targetRir = getTargetRIR(w, meso.totalWeeks, meso, d);
+        const rirDelta = getRirRepDelta(meso, w, d);
 
         // Auto-sync weight to all other unlogged & unskipped sets in this exercise
         wex.sets.forEach((otherSet, i) => {
@@ -3557,7 +3769,7 @@
             if (otherWEl) otherWEl.value = set.weight;
           }
           const fbS = prevLogged ? prevLogged[Math.min(i, prevLogged.length - 1)] : null;
-          const dynRec = getDynamicRecommendedReps(otherSet, fbS);
+          const dynRec = getDynamicRecommendedReps(otherSet, fbS, rirDelta);
           const repEl = document.getElementById(`rep-input-${exIdx}-${i}`);
           if (repEl) {
             repEl.placeholder = dynRec.reps !== '' ? dynRec.reps : 'reps';
@@ -3587,7 +3799,7 @@
         if (set.reps === '') {
           const prevLogged = getLatestLoggedExercisePerformance(wex.exerciseId, w, d);
           const fbSet = prevLogged ? prevLogged[Math.min(setIdx, prevLogged.length - 1)] : null;
-          const dynRec = getDynamicRecommendedReps(set, fbSet);
+          const dynRec = getDynamicRecommendedReps(set, fbSet, getRirRepDelta(meso, w, d));
           if (dynRec.reps !== '') {
             set.reps = dynRec.reps;
           }
@@ -3632,7 +3844,7 @@
       if (base === null) {
         const prevLogged = getLatestLoggedExercisePerformance(wex.exerciseId, w, d);
         const fbSet = prevLogged ? prevLogged[Math.min(setIdx, prevLogged.length - 1)] : null;
-        const dynRec = getDynamicRecommendedReps(set, fbSet);
+        const dynRec = getDynamicRecommendedReps(set, fbSet, getRirRepDelta(meso, w, d));
         base = (dynRec.reps !== '' && !isNaN(Number(dynRec.reps))) ? Number(dynRec.reps) : 10;
       }
       const nextVal = Math.max(1, base + delta);
@@ -4365,7 +4577,7 @@
           <div style="margin-bottom:10px;">
             <div class="row-between" style="margin-bottom:6px;">
               <span style="font-size:12px;font-weight:700;color:#e4e4e7;">Week ${w}</span>
-              <span class="sub-text">${getTargetRIR(w, meso.totalWeeks)}</span>
+              <span class="sub-text">${getTargetRIR(w, meso.totalWeeks, meso)}</span>
             </div>
             <div style="display:grid;grid-template-columns:repeat(${Math.min(5, meso.daysPerWeek)}, 1fr);gap:6px;">
               ${Array.from({ length: meso.daysPerWeek }, (_, i) => i + 1).map(d => {
@@ -6288,7 +6500,7 @@
       for (let w = 1; w <= meso.totalWeeks; w++) {
         rows += `
           <div>
-            <div style="font-size:12px;font-weight:700;color:#a1a1aa;margin-bottom:6px;">Week ${w} (${getTargetRIR(w, meso.totalWeeks)})</div>
+            <div style="font-size:12px;font-weight:700;color:#a1a1aa;margin-bottom:6px;">Week ${w} (${getTargetRIR(w, meso.totalWeeks, meso)})</div>
             <div style="display:grid;gap:6px;grid-template-columns:repeat(${meso.daysPerWeek},1fr);">
               ${Array.from({ length: meso.daysPerWeek }, (_, i) => {
                 const d = i + 1;
