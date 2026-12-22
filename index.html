@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="Hypertrophy" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>RP Hypertrophy Tracker</title>
+  <script src="./i18n.js" data-page="tracker"></script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23121212'/%3E%3Cpath d='M16 32h32M12 22v20M52 22v20M20 18v28M44 18v28' stroke='%2310b981' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23121212'/%3E%3Cpath d='M16 32h32M12 22v20M52 22v20M20 18v28M44 18v28' stroke='%2310b981' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
@@ -1734,8 +1735,8 @@
   <script>
 
     const STORAGE_KEY = 'rp_hypertrophy_tracker_live_state';
-    const APP_VERSION = 'v41';
-    const APP_UPDATED_AT = '22.12.2026 • 23:30';
+    const APP_VERSION = 'v42';
+    const APP_UPDATED_AT = '22.12.2026 • 23:45';
 
     // Register Offline PWA Service Worker (sw.js)
     let pwaOfflineStatus = 'Checking...';
@@ -2715,7 +2716,7 @@
               week: Number(wk),
               day: Number(dk),
               dateTs: dt ? dt.getTime() : 0,
-              dateStr: dt ? dt.toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '—',
+              dateStr: dt ? dt.toLocaleDateString(I18N.locale, { day: '2-digit', month: '2-digit', year: '2-digit' }) : '—',
               durationSeconds: durSec,
               loggedSets
             });
@@ -2730,7 +2731,7 @@
         const dt = new Date(h.date);
         records.push({
           mesoName: h.mesoName || 'Mesocycle', week: Number(h.week), day: Number(h.day), dateTs: dt.getTime() || 0,
-          dateStr: dt.toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit', year: '2-digit' }),
+          dateStr: dt.toLocaleDateString(I18N.locale, { day: '2-digit', month: '2-digit', year: '2-digit' }),
           durationSeconds: Number(h.durationSec), loggedSets: Number(h.setsCompleted) || 0
         });
       });
@@ -4448,7 +4449,7 @@
           </div>
           <div style="display:flex;flex-direction:column;gap:8px;">
             ${state.pastMesos.map(pm => {
-              const endStr = pm.endedAt ? new Date(pm.endedAt).toLocaleDateString() : '';
+              const endStr = pm.endedAt ? new Date(pm.endedAt).toLocaleDateString(I18N.locale) : '';
               return `
                 <div style="padding:10px 12px;border-radius:10px;background:#161618;border:1px solid #2e2e32;">
                   <div class="row-between">
@@ -4807,7 +4808,7 @@
 
           <div style="display:flex;flex-direction:column;gap:8px;">
             ${sessions.length === 0 ? `<div class="sub-text" style="text-align:center;padding:16px;">No logged sessions recorded for this mesocycle.</div>` : sessions.map(s => {
-              const dt = s.date ? new Date(s.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+              const dt = s.date ? new Date(s.date).toLocaleDateString(I18N.locale, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
               return `
                 <div style="background:#232326;border:1px solid #303036;border-radius:10px;padding:11px 12px;">
                   <div class="row-between" style="margin-bottom:6px;">
@@ -6273,8 +6274,13 @@
           ` : ''}
 
           <div class="card-pad">
+            <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:8px;">Language</div>
+            <div class="row-center" style="gap:8px;">${I18N.options(on => 'btn-sm ' + (on ? 'btn-sm-emerald' : 'btn-sm-dark'))}</div>
+          </div>
+
+          <div class="card-pad">
             <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:4px;">Browser Storage &amp; Backup Recovery</div>
-            <div class="sub-text" style="margin-bottom:10px;line-height:1.4;">298 exercises • 158 templates • 464 history sessions included. Scan local browser keys or export a JSON backup anytime.</div>
+            <div class="sub-text" style="margin-bottom:10px;line-height:1.4;">${state.exercises.length} exercises • ${state.templates.length} templates • ${state.history.length} history sessions saved on this device. Scan local browser keys or export a JSON backup anytime.</div>
             <div class="row-center" style="gap:8px;flex-wrap:wrap;">
               <button onclick="openBrowserStorageModal()" class="btn-sm btn-sm-dark">Scan Browser Storage</button>
               <button onclick="exportBackup()" class="btn-sm btn-sm-emerald">Export JSON Backup</button>
@@ -6388,7 +6394,7 @@
           <div class="card-pad" style="display:flex;flex-direction:column;gap:12px;">
             <div>
               <div style="font-size:14px;font-weight:700;color:#fff;">Data Backup</div>
-              <div class="sub-text">${state.history.length} sessions stored • Last backup: ${lastBackupAt ? new Date(lastBackupAt).toLocaleDateString() : 'Never'}</div>
+              <div class="sub-text">${state.history.length} sessions stored • Last backup: ${lastBackupAt ? new Date(lastBackupAt).toLocaleDateString(I18N.locale) : 'Never'}</div>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
               <button onclick="exportBackup()" class="btn-sm btn-sm-dark" style="padding:11px;">Export Data</button>
@@ -6586,8 +6592,8 @@
 
       const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x},${c.y}`).join(' ');
       const areaPath = `${linePath} L${coords[coords.length - 1].x},${padT + plotH} L${coords[0].x},${padT + plotH} Z`;
-      const firstDate = new Date(points[0].date).toLocaleDateString();
-      const lastDate = new Date(points[points.length - 1].date).toLocaleDateString();
+      const firstDate = new Date(points[0].date).toLocaleDateString(I18N.locale);
+      const lastDate = new Date(points[points.length - 1].date).toLocaleDateString(I18N.locale);
 
       return `
         <div class="row-between" style="margin-bottom:8px;">
@@ -6657,7 +6663,7 @@
             <div style="background:#2c2c2e;border-radius:10px;padding:11px;">
               <div class="row-between" style="font-size:12px;margin-bottom:6px;">
                 <span style="font-weight:700;color:#fff;">${escapeHtml(l.mesoName || '')} • W${l.week} D${l.day}</span>
-                <span style="color:#a1a1aa;">${new Date(l.date).toLocaleDateString()}</span>
+                <span style="color:#a1a1aa;">${new Date(l.date).toLocaleDateString(I18N.locale)}</span>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:6px;">
                 ${l.sets.map((s, i) => `<span style="padding:4px 8px;border-radius:6px;background:#18181a;font-size:12px;font-weight:600;color:#6ee7b7;">S${i+1}: ${s.weight}${unit} × ${s.reps}</span>`).join('')}

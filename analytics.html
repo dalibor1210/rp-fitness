@@ -10,6 +10,7 @@
   <title>RP Analytics • Training & Body Hub</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
+  <script src="./i18n.js" data-page="analytics"></script>
   <link rel="apple-touch-icon" href="./icon.svg" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" crossorigin="anonymous"></script>
   <style>
@@ -269,7 +270,7 @@
     <header class="topbar">
       <div class="row-between">
         <div>
-          <h1 class="brand-title">RP Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v1.3</span></h1>
+          <h1 class="brand-title">RP Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v1.4</span></h1>
           <div class="brand-sub" id="status-line">Lokalna baza (IndexedDB) • Privatno u pregledniku</div>
         </div>
         <div class="row-center">
@@ -398,6 +399,8 @@
       window.Chart = function (el) { el = el.canvas || el; const p = el.parentElement; if (p) p.innerHTML = '<div class="card-sub" style="padding:20px 0;text-align:center;">Za graf jednom otvori Analytics uz internet.</div>'; this.destroy = () => {}; };
     }
 
+    window.Chart = new Proxy(window.Chart, { construct(C, a) { I18N.chart(a[1]); return new C(...a); } });
+
     function destroyCharts() {
       Object.values(charts).forEach(c => { try { c.destroy(); } catch {} });
       charts = {};
@@ -455,11 +458,11 @@
 
     function fmtNum(n, d = 1) {
       if (n === null || n === undefined || isNaN(n)) return '—';
-      return Number(n).toLocaleString('hr-HR', { minimumFractionDigits: d, maximumFractionDigits: d });
+      return Number(n).toLocaleString(I18N.locale, { minimumFractionDigits: d, maximumFractionDigits: d });
     }
     function fmtInt(n) {
       if (n === null || n === undefined || isNaN(n)) return '—';
-      return Math.round(Number(n)).toLocaleString('hr-HR');
+      return Math.round(Number(n)).toLocaleString(I18N.locale);
     }
 
     // ====== Parsers ======
@@ -1655,6 +1658,10 @@
 
         <div class="card">
           <div class="card-title">Izgled aplikacije</div>
+          <div class="row-between" style="margin:10px 0;gap:10px;">
+            <span style="font-size:13px;">Jezik</span>
+            <div class="row-center" style="gap:5px;">${I18N.options(on => 'range-chip' + (on ? ' active' : ''))}</div>
+          </div>
           <div class="row-between" style="margin:10px 0;">
             <span style="font-size:13px;">Pure OLED Black</span>
             <button class="btn btn-ghost btn-sm" onclick="toggleOled()">${appState.prefs.oled ? 'UKLJUČENO' : 'ISKLJUČENO'}</button>
