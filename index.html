@@ -269,7 +269,7 @@
     <header class="topbar">
       <div class="row-between">
         <div>
-          <h1 class="brand-title">RP Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v1.1</span></h1>
+          <h1 class="brand-title">RP Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v1.2</span></h1>
           <div class="brand-sub" id="status-line">Lokalna baza (IndexedDB) • Privatno u pregledniku</div>
         </div>
         <button class="btn btn-ghost btn-sm" onclick="switchTab('data')">+ Uvoz</button>
@@ -386,6 +386,8 @@
     let currentRange = 'all';
     let selectedExerciseId = null;
     let exerciseMetric = 'e1rm';
+    let hideCopyMesos = true;
+    let minMesoSessions = 10;
     let charts = {};
 
     function destroyCharts() {
@@ -713,6 +715,23 @@
       showToast('RENPHO CSV preuzet');
     }
 
+    function exportCoachSummaryTXT() {
+      const mesos = getFilteredMesos();
+      const bodyDaily = getDailyBodyWeight();
+      const latestB = bodyDaily.length ? bodyDaily[bodyDaily.length - 1] : null;
+      const lines = [
+        'RP ANALYTICS v1.2 - COACH SUMMARY',
+        'Generated: ' + new Date().toISOString(),
+        'Workouts: ' + appState.workouts.length + ' | Body logs: ' + bodyDaily.length,
+        latestB ? `Latest weight: ${latestB.weight} kg | Fat: ${latestB.bodyFatPct ?? '-'}% | Muscle: ${latestB.muscleKg ?? '-'} kg` : 'No body logs',
+        '',
+        'MESOCYCLES (filtered):',
+        ...mesos.map(m => `- ${m.name}: ${m.sessions.length} sessions, ${m.totalSets} sets, ${(m.totalVol/1000).toFixed(1)}t (${m.startDate}..${m.endDate})`)
+      ];
+      downloadBlob(`rp-coach-summary-${new Date().toISOString().slice(0,10)}.txt`, lines.join('\n'), 'text/plain');
+      showToast('Coach sažetak preuzet');
+    }
+
     function exportWorkoutsSummaryCSV() {
       if (!appState.workouts.length) return showToast('Nema treninga za izvoz');
       const rows = ['date,mesoName,week,day,setsCompleted,totalVolumeKg,isDeload'];
@@ -798,6 +817,31 @@
         byMeso[k].weeks.add(w.week);
       });
       return Object.values(byMeso).sort((a, b) => a.startDate.localeCompare(b.startDate));
+    }
+
+    function getFilteredMesos() {
+      const all = getMesoSummaries();
+      if (!hideCopyMesos) return all;
+      return all.filter(m => !/\(copy\)/i.test(m.name) && m.sessions.length >= minMesoSessions);
+    }
+
+    function detectBodyAnomalies() {
+      const daily = getDailyBodyWeight();
+      const alerts = [];
+      for (let i = 1; i < daily.length; i++) {
+        const prev = daily[i - 1], cur = daily[i];
+        if (prev.bodyFatPct && cur.bodyFatPct && Math.abs(cur.bodyFatPct - prev.bodyFatPct) >= 1.5) {
+          alerts.push({
+            date: cur.date,
+            prevFat: prev.bodyFatPct,
+            curFat: cur.bodyFatPct,
+            prevMus: prev.muscleKg,
+            curMus: cur.muscleKg,
+            msg: `Promjena masti ${prev.bodyFatPct}% → ${cur.bodyFatPct}% (mišići ${prev.muscleKg ?? '-'} → ${cur.muscleKg ?? '-'} kg). Moguća kalibracija/režim vage.`
+          });
+        }
+      }
+      return alerts.slice(-5).reverse();
     }
 
     function getExerciseFrequency() {
@@ -987,38 +1031,53 @@
     }
 
     function renderMesos() {
-      const mesos = getMesoSummaries();
-      if (!mesos.length) return renderEmptyState();
+      const allMesos = getMesoSummaries();
+      if (!allMesos.length) return renderEmptyState();
+      const mesos = getFilteredMesos();
+      const hiddenCount = allMesos.length - mesos.length;
 
       return `
         <div class="card">
-          <div class="card-title">Usporedba svih mezociklusa</div>
-          <div class="card-sub">Ukupno pronađeno: ${mesos.length} blokova</div>
+          <div class="row-between" style="margin-bottom:6px;">
+            <div>
+              <div class="card-title">Usporedba mezociklusa (Coach filter)</div>
+              <div class="card-sub" style="margin:0;">Prikazano: ${mesos.length} • Sakriveno kopija/kratkih: ${hiddenCount}</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="hideCopyMesos=!hideCopyMesos;render();">
+              ${hideCopyMesos ? 'Prikaži sve' : 'Sakrij (copy)'}
+            </button>
+          </div>
           <div class="chart-wrap"><canvas id="chart-mesos-vol"></canvas></div>
         </div>
         <div class="card">
-          <div class="card-title">Meso-to-Meso tablica</div>
+          <div class="card-title">Meso-to-Meso tablica (rast vs. prethodni)</div>
           <div class="tbl-scroll">
             <table class="data-tbl">
               <thead>
                 <tr>
                   <th>Mezociklus</th>
-                  <th>Period</th>
                   <th>Tren.</th>
-                  <th>Serija</th>
+                  <th>Ser.</th>
                   <th>Tonaža</th>
+                  <th>Δ %</th>
                 </tr>
               </thead>
               <tbody>
-                ${mesos.slice().reverse().map(m => `
-                  <tr>
-                    <td style="font-weight:700;color:#fff;">${m.name}</td>
-                    <td style="color:var(--text-muted);font-size:11px;">${m.startDate.slice(2)} → ${m.endDate.slice(2)}</td>
-                    <td>${m.sessions.length}</td>
-                    <td>${fmtInt(m.totalSets)}</td>
-                    <td style="font-weight:700;color:var(--emerald);">${fmtNum(m.totalVol / 1000, 1)}t</td>
-                  </tr>
-                `).join('')}
+                ${mesos.map((m, idx) => {
+                  const prev = idx > 0 ? mesos[idx - 1] : null;
+                  const delta = prev && prev.totalVol ? ((m.totalVol - prev.totalVol) / prev.totalVol) * 100 : null;
+                  const dHtml = delta === null ? '<span class="neu">—</span>' :
+                    `<span class="${delta >= 0 ? 'pos' : 'neg'}">${delta >= 0 ? '+' : ''}${delta.toFixed(1)}%</span>`;
+                  return `
+                    <tr>
+                      <td style="font-weight:700;color:#fff;">${m.name}<div style="font-size:10px;color:var(--text-muted);font-weight:400;">${m.startDate.slice(2)} → ${m.endDate.slice(2)}</div></td>
+                      <td>${m.sessions.length}</td>
+                      <td>${fmtInt(m.totalSets)}</td>
+                      <td style="font-weight:700;color:var(--emerald);">${fmtNum(m.totalVol / 1000, 1)}t</td>
+                      <td style="font-weight:700;">${dHtml}</td>
+                    </tr>
+                  `;
+                }).reverse().join('')}
               </tbody>
             </table>
           </div>
@@ -1029,7 +1088,7 @@
     function drawMesosCharts() {
       const ctx = document.getElementById('chart-mesos-vol');
       if (!ctx) return;
-      const mesos = getMesoSummaries();
+      const mesos = getFilteredMesos();
       charts.meso = new Chart(ctx, {
         type: 'bar',
         data: {
@@ -1287,6 +1346,19 @@
             <div class="kpi-delta neu">BMR: ${latest.bmr ?? '—'} kcal</div>
           </div>
         </div>
+        ${(() => {
+          const alerts = detectBodyAnomalies();
+          if (!alerts.length) return '';
+          return `
+            <div class="insight-card warn">
+              <div class="row-between" style="margin-bottom:4px;">
+                <span style="font-size:13px;font-weight:800;color:#fff;">Coach Reality Check • Skok na vagi (${alerts[0].date})</span>
+                <span class="prio-pill prio-med">KALIBRACIJA?</span>
+              </div>
+              <div style="font-size:12px;color:var(--text-muted);line-height:1.45;">${alerts[0].msg}</div>
+            </div>
+          `;
+        })()}
         <div class="card">
           <div class="card-title">Težina i 7-dnevni trend (RENPHO)</div>
           <div class="card-sub">Dnevno jutarnje mjerenje (točkice) i glatki 7d prosjek</div>
@@ -1500,6 +1572,7 @@
             <button class="btn btn-accent btn-sm" onclick="exportAnalyticsJSON()">JSON Backup</button>
             <button class="btn btn-ghost btn-sm" onclick="exportRenphoCSV()">RENPHO CSV</button>
             <button class="btn btn-ghost btn-sm" onclick="exportWorkoutsSummaryCSV()">Treninzi CSV</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportCoachSummaryTXT()">Coach sažetak (.txt)</button>
           </div>
         </div>
 
