@@ -151,6 +151,7 @@
     .btn:active { transform: scale(0.98); }
     .btn-accent { background: var(--accent); color: #fff; }
     .btn-ghost { background: var(--bg-sub); border: 1px solid var(--border); color: var(--text); }
+    summary::-webkit-details-marker { display: none; }
     .btn-sm { white-space: nowrap; padding: 6px 10px; font-size: 11.5px; border-radius: 8px; }
 
     .field-select, .field-input {
@@ -259,7 +260,7 @@
     <header class="topbar">
       <div class="row-between">
         <div>
-          <h1 class="brand-title">RP Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v1.6</span></h1>
+          <h1 class="brand-title">RP Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v1.7</span></h1>
           <div class="brand-sub" id="status-line">Lokalna baza (IndexedDB) • Privatno u pregledniku</div>
         </div>
         <div class="row-center">
@@ -494,6 +495,7 @@
       appState.bodyLogs = merge(appState.bodyLogs, j.bodyLogs, x => x.key || (x.date + '_' + (x.time || '')));
       appState.fitnessLogs = merge(appState.fitnessLogs, j.fitnessLogs, x => x.date);
       appState.exercises = { ...appState.exercises, ...(j.exercises || {}) };
+      appState.measures = merge(appState.measures, j.measures, x => x.date + x.part);
       if (j.scaleChangeDate) appState.scaleChangeDate = j.scaleChangeDate;
       if (j.prefs) appState.prefs = { ...appState.prefs, ...j.prefs };
       applyPrefs();
@@ -537,6 +539,7 @@
           week: Number(h.week) || 1,
           day: Number(h.day) || 1,
           isDeload: !!h.isDeload,
+          totalWeeks: Number(h.totalWeeks) || undefined,
           bodyweight: h.bodyweight ? Number(h.bodyweight) * weightFactor : null,
           durationMin: h.durationSec ? Math.round(h.durationSec / 60) : (h.durationMin ? Number(h.durationMin) : null),
           totalVolume: Math.round(vol),
@@ -751,7 +754,8 @@
         workouts: appState.workouts,
         bodyLogs: appState.bodyLogs,
         fitnessLogs: appState.fitnessLogs,
-        scaleChangeDate: appState.scaleChangeDate || null
+        scaleChangeDate: appState.scaleChangeDate || null,
+        measures: appState.measures || []
       };
       downloadBlob(`rp-analytics-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(payload, null, 2), 'application/json');
       showToast('JSON backup preuzet');
@@ -797,6 +801,7 @@
       appState.exercises = {};
       appState.bodyLogs = [];
       appState.scaleChangeDate = null;
+      appState.measures = [];
       appState.fitnessLogs = [];
       appState.meta = { lastWorkoutImport: null, lastBodyImport: null, lastFitnessImport: null };
       await dbSet(STATE_KEY, appState);
@@ -967,66 +972,154 @@
       `;
     }
 
-    // Snaga po mišiću: najbolji e1RM svake vježbe u zadnjih 6 tjedana prema 6 tjedana prije toga.
-    // Uzima se najbolji rezultat, pa deload tjedan ne kvari usporedbu.
-    const PROGRESS_DAYS = 42;
-    function getMuscleProgress() {
+    // Snaga po mišiću: prosjek svih treninga, novija polovica razdoblja prema starijoj polovici.
+    // Za svaki trening uzima se najbolja serija vježbe (procijenjeni 1RM). Deload treninzi se ne broje.
+    let strengthMonths = 6;
+    function getMuscleStrength() {
       const all = appState.workouts;
       if (!all.length) return null;
+      const DAY = 86400000, half = strengthMonths * 30.4375 / 2;
       const end = Date.parse(all[all.length - 1].date + 'T12:00:00Z');
-      const age = w => Math.round((end - Date.parse(w.date + 'T12:00:00Z')) / 86400000);
-      const now = all.filter(w => age(w) < PROGRESS_DAYS);
-      const old = all.filter(w => age(w) >= PROGRESS_DAYS && age(w) < 2 * PROGRESS_DAYS);
-      const collect = list => {
-        const ex = {}, sets = {};
-        list.forEach(w => w.exercises.forEach(e => {
-          sets[e.muscle] = (sets[e.muscle] || 0) + e.sets.length;
-          const best = Math.max(0, ...e.sets.map(x => epley(x.w, x.r)));
-          if (!best) return;
-          const o = ex[e.exerciseId] = ex[e.exerciseId] || { muscle: e.muscle, best: 0, days: new Set(), sets: 0 };
-          o.best = Math.max(o.best, best); o.days.add(w.date); o.sets += e.sets.length;
-        }));
-        return { ex, sets };
-      };
-      const A = collect(now), B = collect(old), weeks = PROGRESS_DAYS / 7;
-      const rows = Object.keys({ ...A.sets, ...B.sets }).map(m => {
-        let sum = 0, wt = 0;
-        Object.entries(A.ex).forEach(([id, a]) => {
-          const b = B.ex[id];
-          if (a.muscle !== m || !b || a.days.size < 2 || b.days.size < 2) return;
-          sum += (a.best / b.best - 1) * 100 * a.sets; wt += a.sets;
+      const age = w => (end - Date.parse(w.date + 'T12:00:00Z')) / DAY;
+      const maxWeek = {};
+      all.forEach(w => { maxWeek[w.mesoName] = Math.max(maxWeek[w.mesoName] || 0, w.week); });
+      const deload = w => w.isDeload || (!w.fromTracker || w.totalWeeks === undefined ? w.week >= 5 && w.week === maxWeek[w.mesoName] : false);
+      const inRange = all.filter(w => age(w) < half * 2);
+      const sets = {}, ex = {};
+      inRange.forEach(w => {
+        const i = age(w) < half ? 1 : 0;
+        w.exercises.forEach(e => {
+          (sets[e.muscle] = sets[e.muscle] || [0, 0])[i] += e.sets.length;
+          if (deload(w)) return;
+          const top = e.sets.reduce((m, x) => epley(x.w, x.r) > epley(m.w, m.r) ? x : m, { w: 0, r: 0 });
+          const v = epley(top.w, top.r);
+          if (!v) return;
+          const o = ex[e.exerciseId] = ex[e.exerciseId] || { name: e.name, muscle: e.muscle, days: {} };
+          if (!o.days[w.date] || o.days[w.date].v < v) o.days[w.date] = { v, i, top, date: w.date, n: e.sets.length };
         });
-        return { muscle: m, pct: wt ? Math.round(sum / wt * 10) / 10 : null, now: (A.sets[m] || 0) / weeks, old: (B.sets[m] || 0) / weeks };
-      }).sort((x, y) => (y.pct === null ? -999 : y.pct) - (x.pct === null ? -999 : x.pct) || y.now - x.now);
-      const perWeek = l => new Set(l.map(w => w.id)).size / weeks;
-      return { rows, now: perWeek(now), old: perWeek(old), hasOld: old.length > 0 };
+      });
+      const avg = l => l.reduce((x, y) => x + y.v, 0) / l.length;
+      const best = l => l.reduce((m, x) => x.v > m.v ? x : m);
+      const weeks = half / 7, rows = {};
+      Object.keys(sets).forEach(m => { rows[m] = { muscle: m, old: sets[m][0] / weeks, now: sets[m][1] / weeks, pct: null, list: [], months: {} }; });
+      Object.values(ex).forEach(o => {
+        const d = Object.values(o.days), A = d.filter(x => x.i === 0), B = d.filter(x => x.i === 1);
+        if (A.length < 3 || B.length < 3) return;
+        const r = rows[o.muscle], mean = avg(d);
+        r.list.push({ name: o.name, a: avg(A), b: avg(B), na: A.length, nb: B.length, topA: best(A).top, topB: best(B).top, wt: d.reduce((x, y) => x + y.n, 0) });
+        d.forEach(x => { const k = x.date.slice(0, 7); const q = r.months[k] = r.months[k] || [0, 0]; q[0] += x.v / mean * x.n; q[1] += x.n; });
+      });
+      const out = Object.values(rows);
+      out.forEach(r => {
+        const wt = r.list.reduce((x, y) => x + y.wt, 0);
+        if (wt) r.pct = Math.round(r.list.reduce((x, y) => x + (y.b / y.a - 1) * 100 * y.wt, 0) / wt * 10) / 10;
+        r.list.sort((x, y) => y.wt - x.wt);
+      });
+      out.sort((x, y) => (y.pct === null ? -999 : y.pct) - (x.pct === null ? -999 : x.pct) || y.now - x.now);
+      const perWeek = i => inRange.filter(w => (age(w) < half ? 1 : 0) === i).length / weeks;
+      return { rows: out, old: perWeek(0), now: perWeek(1) };
+    }
+
+    // Mali graf: prosjek snage po mjesecu, 100 = prosjek cijelog razdoblja
+    function strengthSpark(months) {
+      const k = Object.keys(months).sort();
+      if (k.length < 2) return '';
+      const v = k.map(x => months[x][0] / months[x][1] * 100);
+      const lo = Math.min(...v, 95), hi = Math.max(...v, 105), X = i => 14 + i * 272 / (k.length - 1), Y = x => 12 + (hi - x) / (hi - lo) * 46;
+      const names = k.map(x => new Date(x + '-15T12:00:00Z').toLocaleDateString(I18N.locale, { month: 'short' }).replace('.', ''));
+      return `
+        <svg viewBox="0 0 300 78" style="width:100%;display:block;margin:4px 0 8px;" aria-hidden="true">
+          <line x1="14" x2="286" y1="${Y(100)}" y2="${Y(100)}" stroke="rgba(255,255,255,0.14)" stroke-dasharray="3 4" />
+          <polyline points="${v.map((x, i) => X(i).toFixed(1) + ',' + Y(x).toFixed(1)).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" />
+          ${v.map((x, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(x).toFixed(1)}" r="2.6" fill="var(--accent)" />${k.length <= 7 || i % 2 === 0 ? `<text x="${X(i).toFixed(1)}" y="74" text-anchor="middle" font-size="9.5" fill="#a1a1aa" data-notr>${names[i]}</text>` : ''}`).join('')}
+        </svg>`;
     }
 
     function renderMuscleProgress() {
-      const p = getMuscleProgress();
+      const p = getMuscleStrength();
       if (!p) return '';
       const badge = r => {
         if (r.pct === null) return '<span class="badge badge-info">Nema usporedbe</span>';
         const v = `${r.pct > 0 ? '+' : ''}${fmtNum(r.pct, 1)}%`;
         return r.pct >= 2 ? `<span class="badge badge-up">↑ ${v}</span>` : r.pct <= -2 ? `<span class="badge badge-down">↓ ${v}</span>` : `<span class="badge badge-flat">= ${v}</span>`;
       };
+      const kg = x => fmtNum(x, x % 1 ? 1 : 0);
+      const detail = r => r.list.length ? strengthSpark(r.months) + r.list.map(e => `
+                <div style="padding:7px 0;border-top:1px solid var(--border-soft);">
+                  <div class="row-between"><span class="ex-name" style="font-size:12.5px;font-weight:700;">${e.name}</span><strong style="font-size:12.5px;white-space:nowrap;">${fmtNum(e.a, 1)} → ${fmtNum(e.b, 1)} kg</strong></div>
+                  <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Prosjek od ${e.na} i ${e.nb} treninga</div>
+                  <div style="font-size:11px;color:var(--text-muted);">Najbolja serija: ${kg(e.topA.w)} kg × ${e.topA.r} → ${kg(e.topB.w)} kg × ${e.topB.r}</div>
+                </div>`).join('') : '<div class="card-sub" style="margin:0;">Nijedna vježba nije rađena barem 3 puta u obje polovice razdoblja.</div>';
       return `
           <div class="card">
-            <div class="card-title">Napredak po mišićima</div>
-            <div class="card-sub">Snaga u zadnjih 6 tjedana prema 6 tjedana prije</div>
+            <div class="row-between" style="align-items:flex-start;">
+              <div class="card-title">Snaga po mišićima</div>
+              <div class="row-center" style="gap:5px;">
+                ${[6, 12].map(m => `<button class="range-chip ${strengthMonths === m ? 'active' : ''}" onclick="strengthMonths=${m};render();">${m} mj.</button>`).join('')}
+              </div>
+            </div>
+            <div class="card-sub">Prosjek zadnjih ${strengthMonths / 2} mjeseci prema ${strengthMonths / 2} mjeseci prije. Ovo je snaga, ne veličina mišića. Dodirni mišić za detalje.</div>
             ${p.rows.map(r => `
-              <div class="row-between" style="padding:7px 0;border-top:1px solid var(--border-soft);">
-                <div style="min-width:0;">
-                  <div style="font-size:13px;font-weight:700;">${r.muscle}</div>
-                  <div style="font-size:11px;color:var(--text-muted);">${fmtNum(r.old, 1)} → ${fmtNum(r.now, 1)} serija tjedno</div>
-                </div>
-                ${badge(r)}
-              </div>`).join('')}
+              <details style="border-top:1px solid var(--border-soft);">
+                <summary class="row-between" style="padding:7px 0;cursor:pointer;list-style:none;">
+                  <div style="min-width:0;">
+                    <div style="font-size:13px;font-weight:700;">${r.muscle}</div>
+                    <div style="font-size:11px;color:var(--text-muted);">${fmtNum(r.old, 1)} → ${fmtNum(r.now, 1)} serija tjedno</div>
+                  </div>
+                  ${badge(r)}
+                </summary>
+                <div style="background:var(--bg-sub);border-radius:10px;padding:8px 10px;margin-bottom:8px;">${detail(r)}</div>
+              </details>`).join('')}
             <div class="row-between" style="padding-top:9px;border-top:1px solid var(--border);font-size:12px;">
               <span style="color:var(--text-muted);">Treninga tjedno</span>
-              <strong>${p.hasOld ? fmtNum(p.old, 1) + ' → ' : ''}${fmtNum(p.now, 1)}</strong>
+              <strong>${p.old ? fmtNum(p.old, 1) + ' → ' : ''}${fmtNum(p.now, 1)}</strong>
             </div>
           </div>`;
+    }
+
+    // Opsezi u cm: jedini podatak u aplikaciji koji govori o veličini mišića
+    const MEASURE_PARTS = { arm: 'Nadlaktica', chest: 'Prsa (opseg)', waist: 'Struk', thigh: 'Bedro', calf: 'List' };
+    let measurePart = 'arm';
+    function saveMeasure() {
+      const date = document.getElementById('ms-date').value;
+      const cm = parseFloat(String(document.getElementById('ms-cm').value).replace(',', '.'));
+      if (!date || !(cm >= 10 && cm <= 250)) { showToast('Upiši datum i opseg u cm.'); return; }
+      appState.measures = (appState.measures || []).filter(m => !(m.date === date && m.part === measurePart));
+      appState.measures.push({ date, part: measurePart, cm: Math.round(cm * 10) / 10 });
+      appState.measures.sort((a, b) => a.date.localeCompare(b.date));
+      dbSet(STATE_KEY, appState);
+      render();
+      showToast('Opseg spremljen');
+    }
+    function deleteMeasure(date, part) {
+      if (!confirm('Obrisati ovo mjerenje?')) return;
+      appState.measures = appState.measures.filter(m => !(m.date === date && m.part === part));
+      dbSet(STATE_KEY, appState);
+      render();
+    }
+    function renderMeasures() {
+      const list = (appState.measures || []).filter(m => m.part === measurePart);
+      const t = new Date(), today = new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      const diff = list.length > 1 ? list[list.length - 1].cm - list[0].cm : null;
+      return `
+        <div class="card">
+          <div class="card-title">Opseg mišića</div>
+          <div class="card-sub">Ovo pokazuje veličinu. Mjeri jednom mjesečno, uvijek na istom mjestu i prije treninga.</div>
+          <div class="chip-bar" style="padding:0 0 10px;">
+            ${Object.entries(MEASURE_PARTS).map(([k, l]) => `<button class="range-chip ${k === measurePart ? 'active' : ''}" onclick="measurePart='${k}';render();">${l}</button>`).join('')}
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 80px auto;gap:8px;">
+            <input id="ms-date" type="date" value="${today}" class="field-input" style="min-width:0;color-scheme:dark;" />
+            <input id="ms-cm" type="text" inputmode="decimal" placeholder="cm" class="field-input" style="min-width:0;" />
+            <button class="btn btn-accent btn-sm" onclick="saveMeasure()">Spremi</button>
+          </div>
+          ${diff !== null ? `<div class="row-between" style="padding:12px 0 4px;font-size:13px;"><span style="color:var(--text-muted);">Od prvog mjerenja</span><strong>${diff > 0 ? '+' : ''}${fmtNum(diff, 1)} cm</strong></div>` : ''}
+          ${list.slice(-6).reverse().map(m => `
+            <div class="row-between" style="padding:7px 0;border-top:1px solid var(--border-soft);font-size:12.5px;">
+              <span data-notr>${new Date(m.date + 'T12:00:00').toLocaleDateString(I18N.locale)}</span>
+              <span class="row-center" style="gap:12px;"><strong>${fmtNum(m.cm, 1)} cm</strong><button aria-label="Obriši mjerenje" onclick="deleteMeasure('${m.date}','${m.part}')" style="background:none;border:0;color:var(--text-muted);font-size:18px;padding:4px 8px;">×</button></span>
+            </div>`).join('')}
+        </div>`;
     }
 
     function renderOverview() {
@@ -1491,7 +1584,7 @@
     function renderBody() {
       const bodyDaily = filterByRange(getDailyBodyWeight());
       if (!bodyDaily.length) {
-        return renderFitness() + `
+        return renderMeasures() + renderFitness() + `
           <div class="card" style="text-align:center;padding:24px;">
             <div style="font-size:30px;margin-bottom:6px;">⚖️</div>
             <div class="card-title">Nema podataka s vage</div>
@@ -1788,7 +1881,7 @@
       else if (currentTab === 'mesos') { view.innerHTML = renderMesos(); drawMesosCharts(); }
       else if (currentTab === 'exercises') { view.innerHTML = renderExercises(); drawExerciseChart(); }
       else if (currentTab === 'muscles') { view.innerHTML = renderMuscles(); drawMuscleCharts(); }
-      else if (currentTab === 'body') { view.innerHTML = renderBody() + (filterByRange(getDailyBodyWeight()).length ? renderFitness() : ''); drawBodyCharts(); drawFitnessChart(); }
+      else if (currentTab === 'body') { view.innerHTML = renderBody() + (filterByRange(getDailyBodyWeight()).length ? renderMeasures() + renderFitness() : ''); drawBodyCharts(); drawFitnessChart(); }
       else if (currentTab === 'insights') { view.innerHTML = renderInsights(); }
       else if (currentTab === 'data') { view.innerHTML = renderDataHub(); }
     }
