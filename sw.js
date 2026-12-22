@@ -1,10 +1,11 @@
-// RP Hypertrophy Tracker - Offline PWA Service Worker (v39.9 GitHub Pages)
-const CACHE_NAME = 'rp-hypertrophy-cache-v39-9-gh';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
+// RP Hypertrophy Tracker - Offline PWA Service Worker (v41 GitHub Pages)
+const CACHE_NAME = 'rp-hypertrophy-cache-v41-gh';
+const ASSETS = ['./', './index.html', './analytics.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS).then(() =>
+      cache.add('https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js').catch(() => {}))).then(() => self.skipWaiting())
   );
 });
 

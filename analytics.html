@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="hr" data-oled="1" data-accent="rose">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RP Analytics" />
+  <title>RP Analytics • Training & Body Hub</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --bg-app: #000000;
+      --bg-card: #0b0b0e;
+      --bg-sub: #141419;
+      --bg-input: #1c1c22;
+      --border: #26262e;
+      --border-soft: #1d1d24;
+      --text: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --accent: #ef233c;
+      --accent-soft: rgba(239, 35, 60, 0.16);
+      --accent-border: rgba(239, 35, 60, 0.45);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.15);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --blue: #3b82f6;
+      --blue-soft: rgba(59, 130, 246, 0.15);
+      --purple: #a855f7;
+    }
+    html[data-oled="0"] {
+      --bg-app: #121214;
+      --bg-card: #1a1a1f;
+      --bg-sub: #222229;
+      --bg-input: #2c2c34;
+      --border: #33333c;
+      --border-soft: #282830;
+    }
+    html[data-accent="emerald"] { --accent: #10b981; --accent-soft: rgba(16,185,129,0.16); --accent-border: rgba(16,185,129,0.45); }
+    html[data-accent="blue"]    { --accent: #3b82f6; --accent-soft: rgba(59,130,246,0.16); --accent-border: rgba(59,130,246,0.45); }
+    html[data-accent="amber"]   { --accent: #f59e0b; --accent-soft: rgba(245,158,11,0.16); --accent-border: rgba(245,158,11,0.45); }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg-app); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    button, input, select { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: transparent; padding: 0; }
+    .hidden { display: none !important; }
+
+    #app {
+      max-width: 680px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-app);
+      position: relative;
+    }
+
+    header.topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(0,0,0,0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 12px 14px;
+    }
+    html[data-oled="0"] header.topbar { background: rgba(18,18,20,0.95); }
+
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .row-center { display: flex; align-items: center; gap: 8px; }
+
+    .brand-title { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    .chip-bar {
+      display: flex; gap: 6px; overflow-x: auto; padding-top: 10px;
+      scrollbar-width: none;
+    }
+    .chip-bar::-webkit-scrollbar { display: none; }
+    .range-chip {
+      padding: 5px 11px; border-radius: 999px;
+      background: var(--bg-sub); border: 1px solid var(--border);
+      font-size: 11.5px; font-weight: 700; color: var(--text-muted);
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .range-chip.active {
+      background: var(--accent-soft); border-color: var(--accent-border); color: #fff;
+    }
+
+    main#view {
+      flex: 1;
+      padding: 14px 12px 92px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .card-title {
+      font-size: 13.5px; font-weight: 800; letter-spacing: -0.01em;
+      margin: 0 0 4px 0; color: #fff;
+    }
+    .card-sub { font-size: 11.5px; color: var(--text-muted); margin: 0 0 10px 0; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (min-width: 520px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+    .kpi-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .kpi-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .kpi-val { font-size: 21px; font-weight: 900; margin-top: 4px; font-variant-numeric: tabular-nums; color: #fff; }
+    .kpi-delta { font-size: 11px; font-weight: 700; margin-top: 3px; }
+    .pos { color: var(--emerald); }
+    .neg { color: #f87171; }
+    .neu { color: var(--text-muted); }
+    .warn { color: var(--amber); }
+
+    .chart-wrap { position: relative; width: 100%; height: 220px; }
+    .chart-wrap.tall { height: 255px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 14px; border-radius: 10px;
+      font-size: 13px; font-weight: 700;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-ghost { background: var(--bg-sub); border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { white-space: nowrap; padding: 6px 10px; font-size: 11.5px; border-radius: 8px; }
+
+    .field-select, .field-input {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      background: var(--bg-input); border: 1px solid var(--border);
+      font-size: 13.5px; color: #fff; outline: none;
+    }
+
+    table.data-tbl {
+      width: 100%; border-collapse: collapse; font-size: 12px;
+    }
+    table.data-tbl th {
+      text-align: left; font-size: 10.5px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--text-muted); padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    table.data-tbl td {
+      padding: 9px 6px;
+      border-bottom: 1px solid var(--border-soft);
+      font-variant-numeric: tabular-nums;
+    }
+    .tbl-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 7px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge-up { background: var(--emerald-soft); color: #6ee7b7; }
+    .badge-flat { background: var(--amber-soft); color: #fde68a; }
+    .badge-down { background: rgba(239,68,68,0.16); color: #fca5a5; }
+    .badge-info { background: var(--blue-soft); color: #93c5fd; }
+
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(13, 1fr);
+      gap: 3px;
+    }
+    .hm-cell {
+      aspect-ratio: 1;
+      border-radius: 3px;
+      background: #16161c;
+    }
+
+    .insight-card {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 11px 12px;
+    }
+    .insight-card.good { border-left-color: var(--emerald); }
+    .insight-card.warn { border-left-color: var(--amber); }
+    .insight-card.info { border-left-color: var(--blue); }
+
+    .bar-track {
+      width: 100%; height: 8px; border-radius: 999px;
+      background: var(--bg-input); overflow: hidden; margin-top: 5px;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; }
+
+    .import-slot {
+      background: var(--bg-sub);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 680px;
+      background: rgba(8,8,10,0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-soft);
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      height: 64px;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      z-index: 40;
+    }
+    html[data-oled="0"] nav.bottom-nav { background: rgba(20,20,25,0.96); }
+    .nav-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; color: var(--text-muted); font-size: 10px; font-weight: 600;
+    }
+    .nav-btn.active { color: var(--accent); }
+
+    #toast {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      background: #1f1f26; border: 1px solid var(--border);
+      color: #fff; padding: 10px 16px; border-radius: 10px;
+      font-size: 12.5px; font-weight: 700; z-index: 100;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.65);
+    }
+
+    .accent-dot {
+      width: 24px; height: 24px; border-radius: 50%;
+      border: 2px solid transparent;
+    }
+    .accent-dot.active { border-color: #fff; }
+  
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 580px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+    .prio-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+    .prio-high { background: rgba(239,35,60,0.18); color: #fda4af; border: 1px solid rgba(239,35,60,0.45); }
+    .prio-med { background: rgba(245,158,11,0.18); color: #fde68a; border: 1px solid rgba(245,158,11,0.45); }
+    .prio-ok { background: rgba(16,185,129,0.18); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.45); }
+
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="row-between">
+        <div>
+          <h1 class="brand-title">RP Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v1.3</span></h1>
+          <div class="brand-sub" id="status-line">Lokalna baza (IndexedDB) • Privatno u pregledniku</div>
+        </div>
+        <div class="row-center">
+          <a class="btn btn-ghost btn-sm" href="./index.html" style="text-decoration:none;">‹ Tracker</a>
+          <button class="btn btn-ghost btn-sm" onclick="switchTab('data')">+ Uvoz</button>
+        </div>
+      </div>
+      <div class="chip-bar" id="range-bar">
+        <button class="range-chip" data-range="30" onclick="setRange('30')">30D</button>
+        <button class="range-chip" data-range="90" onclick="setRange('90')">90D</button>
+        <button class="range-chip" data-range="180" onclick="setRange('180')">6M</button>
+        <button class="range-chip" data-range="365" onclick="setRange('365')">1Y</button>
+        <button class="range-chip active" data-range="all" onclick="setRange('all')">Sve</button>
+      </div>
+    </header>
+
+    <main id="view"></main>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" id="nav-overview" onclick="switchTab('overview')">
+        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+        <span>Pregled</span>
+      </button>
+      <button class="nav-btn" id="nav-mesos" onclick="switchTab('mesos')">
+        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>
+        <span>Mezo</span>
+      </button>
+      <button class="nav-btn" id="nav-exercises" onclick="switchTab('exercises')">
+        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M4 8v8M20 8v8M8 6v12M16 6v12"/></svg>
+        <span>Vježbe</span>
+      </button>
+      <button class="nav-btn" id="nav-muscles" onclick="switchTab('muscles')">
+        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 3"/></svg>
+        <span>Mišići</span>
+      </button>
+      <button class="nav-btn" id="nav-body" onclick="switchTab('body')">
+        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19h16M7 15v4M12 10v9M17 6v13"/></svg>
+        <span>Tijelo</span>
+      </button>
+      <button class="nav-btn" id="nav-insights" onclick="switchTab('insights')">
+        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+        <span>Savjeti</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+
+  <script>
+    // ====== Service Worker (Offline PWA) ======
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      });
+    }
+
+    // ====== IndexedDB Persistence ======
+    const DB_NAME = 'rp_analytics_hub_db';
+    const STORE = 'kv';
+    const STATE_KEY = 'analytics_state_v1';
+
+    let dbPromise = null;
+    function getDB() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return dbPromise;
+    }
+
+    async function dbGet(key) {
+      try {
+        const db = await getDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE, 'readonly');
+          const req = tx.objectStore(STORE).get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      } catch {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      }
+    }
+
+    async function dbSet(key, val) {
+      try {
+        const db = await getDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE, 'readwrite');
+          const req = tx.objectStore(STORE).put(val, key);
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      } catch {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+      }
+    }
+
+    // ====== App State ======
+    let appState = {
+      prefs: { oled: true, accent: 'rose' },
+      workouts: [],        // normalized sessions
+      exercises: {},       // id -> { id, name, muscle, equipment }
+      bodyLogs: [],        // sorted by date asc [{ date, time, weight, bmi, bodyFatPct, bodyFatKg, musclePct, muscleKg, skelMusclePct, skelMuscleKg, waterPct, visceralFat, bmr, metabolicAge }]
+      fitnessLogs: [],     // [{ date, steps, sleepHours, activeKcal, recovery }]
+      meta: { lastWorkoutImport: null, lastBodyImport: null, lastFitnessImport: null }
+    };
+
+    let currentTab = 'overview';
+    let currentRange = 'all';
+    let selectedExerciseId = null;
+    let exerciseMetric = 'e1rm';
+    let hideCopyMesos = true;
+    let minMesoSessions = 10;
+    let charts = {};
+
+    // Bez interneta pri prvom otvaranju nema biblioteke za grafove: brojke i tablice svejedno rade
+    if (typeof Chart === 'undefined') {
+      window.Chart = function (el) { el = el.canvas || el; const p = el.parentElement; if (p) p.innerHTML = '<div class="card-sub" style="padding:20px 0;text-align:center;">Za graf jednom otvori Analytics uz internet.</div>'; this.destroy = () => {}; };
+    }
+
+    function destroyCharts() {
+      Object.values(charts).forEach(c => { try { c.destroy(); } catch {} });
+      charts = {};
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function applyPrefs() {
+      document.documentElement.dataset.oled = appState.prefs.oled ? '1' : '0';
+      document.documentElement.dataset.accent = appState.prefs.accent || 'rose';
+    }
+
+    function setAccent(c) {
+      appState.prefs.accent = c;
+      applyPrefs();
+      dbSet(STATE_KEY, appState);
+      render();
+    }
+
+    function toggleOled() {
+      appState.prefs.oled = !appState.prefs.oled;
+      applyPrefs();
+      dbSet(STATE_KEY, appState);
+      render();
+    }
+
+    function setRange(r) {
+      currentRange = r;
+      document.querySelectorAll('.range-chip').forEach(b => b.classList.toggle('active', b.dataset.range === r));
+      render();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      const navEl = document.getElementById('nav-' + tab);
+      if (navEl) navEl.classList.add('active');
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function filterByRange(items, dateField = 'date') {
+      if (currentRange === 'all' || !items.length) return items;
+      const days = Number(currentRange);
+      const maxDate = new Date();
+      const cutoff = new Date(maxDate.getTime() - days * 86400000).toISOString().slice(0, 10);
+      return items.filter(x => (x[dateField] || '').slice(0, 10) >= cutoff);
+    }
+
+    function fmtNum(n, d = 1) {
+      if (n === null || n === undefined || isNaN(n)) return '—';
+      return Number(n).toLocaleString('hr-HR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    }
+    function fmtInt(n) {
+      if (n === null || n === undefined || isNaN(n)) return '—';
+      return Math.round(Number(n)).toLocaleString('hr-HR');
+    }
+
+    // ====== Parsers ======
+    function epley(w, r) {
+      if (!w || !r || w <= 0 || r <= 0) return 0;
+      return w * (1 + r / 30);
+    }
+
+    // Čita treninge izravno iz trackera (isti uređaj, ista adresa), samo za čitanje
+    const TRACKER_KEY = 'rp_hypertrophy_tracker_live_state';
+    let trackerCount = 0;
+
+    function syncFromTracker() {
+      trackerCount = 0;
+      try {
+        const st = JSON.parse(localStorage.getItem(TRACKER_KEY) || 'null');
+        if (!st || !Array.isArray(st.history) || !st.history.length) return;
+        const toKg = st.settings && st.settings.unit === 'lbs' ? 0.45359237 : 1;
+        const slot = w => [w.date, w.week, w.day].join('|');
+        const before = appState.workouts.filter(w => !w.fromTracker);
+        appState.workouts = [];
+        parseRPBackup(st, toKg);
+        appState.workouts.forEach(w => { w.fromTracker = true; });
+        trackerCount = appState.workouts.length;
+        // Zadrži samo ranije uvezene treninge kojih u trackeru nema
+        const ids = new Set(appState.workouts.map(w => w.id)), slots = new Set(appState.workouts.map(slot));
+        appState.workouts = appState.workouts.concat(before.filter(w => !ids.has(w.id) && !slots.has(slot(w))))
+          .sort((a, b) => a.date.localeCompare(b.date));
+      } catch (e) {}
+    }
+
+    // Vraća sigurnosnu kopiju iz same Analytics aplikacije
+    function restoreAnalyticsBackup(j) {
+      const merge = (cur, add, key) => {
+        const m = new Map((cur || []).map(x => [key(x), x]));
+        (add || []).forEach(x => m.set(key(x), x));
+        return Array.from(m.values()).sort((a, b) => String(a.date + (a.time || '')).localeCompare(String(b.date + (b.time || ''))));
+      };
+      appState.workouts = merge(appState.workouts, j.workouts, x => x.id);
+      appState.bodyLogs = merge(appState.bodyLogs, j.bodyLogs, x => x.key || (x.date + '_' + (x.time || '')));
+      appState.fitnessLogs = merge(appState.fitnessLogs, j.fitnessLogs, x => x.date);
+      appState.exercises = { ...appState.exercises, ...(j.exercises || {}) };
+      if (j.prefs) appState.prefs = { ...appState.prefs, ...j.prefs };
+      applyPrefs();
+      syncFromTracker();
+    }
+
+    function parseRPBackup(json, weightFactor = 1) {
+      const exMap = {};
+      (json.exercises || []).forEach(e => {
+        exMap[e.id] = { id: e.id, name: e.name, muscle: e.muscle || 'Other', equipment: e.equipment || 'Other' };
+      });
+      const sessions = [];
+      (json.history || []).forEach(h => {
+        const dStr = (h.date || '').slice(0, 10);
+        if (!dStr) return;
+        const exList = (h.exercises || []).map(ex => {
+          const info = exMap[ex.exerciseId] || { name: ex.name || ex.exerciseId, muscle: ex.muscle || 'Other', equipment: 'Other' };
+          const sets = (ex.sets || []).filter(s => s && (s.logged === undefined || s.logged)).map(s => ({
+            w: Math.round((Number(s.weight) || 0) * weightFactor * 100) / 100,
+            r: Number(s.reps) || 0
+          })).filter(s => s.w > 0 || s.r > 0);
+          return {
+            exerciseId: ex.exerciseId,
+            name: info.name,
+            muscle: info.muscle,
+            equipment: info.equipment,
+            sets,
+            feedback: ex.feedback || {}
+          };
+        }).filter(ex => ex.sets.length > 0);
+
+        let vol = 0, setsCount = 0;
+        exList.forEach(ex => {
+          setsCount += ex.sets.length;
+          ex.sets.forEach(s => { vol += s.w * s.r; });
+        });
+        sessions.push({
+          id: h.id || (dStr + '_' + (h.mesoName || '') + '_' + (h.week || 0) + '_' + (h.day || 0)),
+          date: dStr,
+          mesoName: h.mesoName || 'Nepoznat mezo',
+          week: Number(h.week) || 1,
+          day: Number(h.day) || 1,
+          isDeload: !!h.isDeload,
+          bodyweight: h.bodyweight ? Number(h.bodyweight) * weightFactor : null,
+          durationMin: h.durationSec ? Math.round(h.durationSec / 60) : (h.durationMin ? Number(h.durationMin) : null),
+          totalVolume: Math.round(vol),
+          setsCompleted: setsCount,
+          exercises: exList
+        });
+      });
+
+      // Merge unique by id
+      const map = new Map();
+      appState.workouts.forEach(w => map.set(w.id, w));
+      sessions.forEach(w => map.set(w.id, w));
+      appState.workouts = Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date));
+      appState.exercises = { ...appState.exercises, ...exMap };
+      appState.meta.lastWorkoutImport = new Date().toISOString();
+      return sessions.length;
+    }
+
+    function parseNum(val) {
+      if (val === null || val === undefined) return null;
+      const s = String(val).trim().replace(/\s/g, '').replace('%', '');
+      if (!s || s === '--' || s === '-') return null;
+      // Handle EU decimal comma vs US dot
+      if (s.includes(',') && s.includes('.')) {
+        return Number(s.replace(/\./g, '').replace(',', '.'));
+      }
+      const n = Number(s.replace(',', '.'));
+      return isNaN(n) ? null : n;
+    }
+
+    function normalizeDate(raw) {
+      if (!raw) return null;
+      const s = String(raw).trim();
+      // YYYY.MM.DD or YYYY-MM-DD or YYYY/MM/DD
+      let m = s.match(/^(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/);
+      if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+      // DD.MM.YYYY or DD/MM/YYYY
+      m = s.match(/^(\d{1,2})[.\-\/](\d{1,2})[.\-\/](\d{4})/);
+      if (m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+      return null;
+    }
+
+    function splitCSVLine(line, sep) {
+      const out = [];
+      let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') { inQ = !inQ; continue; }
+        if (ch === sep && !inQ) { out.push(cur); cur = ''; continue; }
+        cur += ch;
+      }
+      out.push(cur);
+      return out;
+    }
+
+    function parseRenphoCSV(text) {
+      const clean = text.replace(/^\uFEFF/, '');
+      const lines = clean.split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) return 0;
+      const sep = (lines[0].split(';').length > lines[0].split(',').length) ? ';' : ',';
+      const headers = splitCSVLine(lines[0], sep).map(h => h.trim().toLowerCase());
+
+      const findCol = (preds) => headers.findIndex(h => preds.some(p => h.includes(p)));
+      const iDate = findCol(['datum', 'date']);
+      const iTime = findCol(['zeitraum', 'time', 'uhrzeit']);
+      const iWeight = findCol(['gewicht(kg)', 'weight(kg)', 'gewicht', 'weight']);
+      const iBmi = findCol(['bmi']);
+      const iFatPct = findCol(['körperfettanteil', 'body fat(%)', 'body fat']);
+      const iFatKg = findCol(['körperfettmasse', 'fat mass']);
+      const iMusPct = findCol(['muskelanteil', 'muscle(%)']);
+      const iMusKg = findCol(['muskelmasse(kg)', 'muskelmasse']);
+      const iSkelPct = findCol(['skelettmuskelanteil', 'skeletal muscle(%)']);
+      const iSkelKg = findCol(['skelettmuskelmasse', 'skeletal muscle']);
+      const iWaterPct = findCol(['körperwasseranteil', 'body water']);
+      const iVisc = findCol(['viszeralfett', 'visceral']);
+      const iBmr = findCol(['grundumsatz', 'bmr']);
+      const iAge = findCol(['stoffwechselalter', 'metabolic age']);
+
+      if (iDate === -1 || iWeight === -1) throw new Error('Nisu pronađeni stupci Datum/Gewicht.');
+
+      const entries = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i], sep);
+        const date = normalizeDate(cols[iDate]);
+        const weight = parseNum(cols[iWeight]);
+        if (!date || !weight) continue;
+        const time = iTime >= 0 ? (cols[iTime] || '').trim() : '00:00:00';
+        entries.push({
+          key: `${date}_${time}`,
+          date, time, weight,
+          bmi: iBmi >= 0 ? parseNum(cols[iBmi]) : null,
+          bodyFatPct: iFatPct >= 0 ? parseNum(cols[iFatPct]) : null,
+          bodyFatKg: iFatKg >= 0 ? parseNum(cols[iFatKg]) : null,
+          musclePct: iMusPct >= 0 ? parseNum(cols[iMusPct]) : null,
+          muscleKg: iMusKg >= 0 ? parseNum(cols[iMusKg]) : null,
+          skelMusclePct: iSkelPct >= 0 ? parseNum(cols[iSkelPct]) : null,
+          skelMuscleKg: iSkelKg >= 0 ? parseNum(cols[iSkelKg]) : null,
+          waterPct: iWaterPct >= 0 ? parseNum(cols[iWaterPct]) : null,
+          visceralFat: iVisc >= 0 ? parseNum(cols[iVisc]) : null,
+          bmr: iBmr >= 0 ? parseNum(cols[iBmr]) : null,
+          metabolicAge: iAge >= 0 ? parseNum(cols[iAge]) : null
+        });
+      }
+
+      const map = new Map();
+      appState.bodyLogs.forEach(b => map.set(b.key || (b.date + '_' + (b.time || '')), b));
+      entries.forEach(b => map.set(b.key, b));
+      appState.bodyLogs = Array.from(map.values()).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      appState.meta.lastBodyImport = new Date().toISOString();
+      return entries.length;
+    }
+
+    function parseGenericFitnessCSV(text) {
+      const clean = text.replace(/^\uFEFF/, '');
+      const lines = clean.split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) return 0;
+      const sep = (lines[0].split(';').length > lines[0].split(',').length) ? ';' : ',';
+      const headers = splitCSVLine(lines[0], sep).map(h => h.trim().toLowerCase());
+      const findCol = (preds) => headers.findIndex(h => preds.some(p => h.includes(p)));
+      const iDate = findCol(['date', 'datum', 'day']);
+      const iSteps = findCol(['step', 'korac', 'schritt']);
+      const iSleep = findCol(['sleep', 'san', 'schlaf']);
+      const iKcal = findCol(['kcal', 'calor', 'kalor']);
+      if (iDate === -1) throw new Error('Nije pronađen stupac za datum.');
+
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = splitCSVLine(lines[i], sep);
+        const date = normalizeDate(cols[iDate]);
+        if (!date) continue;
+        rows.push({
+          date,
+          steps: iSteps >= 0 ? parseNum(cols[iSteps]) : null,
+          sleepHours: iSleep >= 0 ? parseNum(cols[iSleep]) : null,
+          activeKcal: iKcal >= 0 ? parseNum(cols[iKcal]) : null
+        });
+      }
+      const map = new Map();
+      appState.fitnessLogs.forEach(f => map.set(f.date, f));
+      rows.forEach(f => map.set(f.date, f));
+      appState.fitnessLogs = Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date));
+      appState.meta.lastFitnessImport = new Date().toISOString();
+      return rows.length;
+    }
+
+    async function handleFileUpload(kind, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        let count = 0;
+        if (kind === 'workout') {
+          const j = JSON.parse(text);
+          if (Array.isArray(j.workouts) && !Array.isArray(j.history)) {
+            restoreAnalyticsBackup(j);
+            showToast(`Kopija vraćena: ${j.workouts.length} treninga, ${(j.bodyLogs || []).length} mjerenja`);
+          } else {
+            count = parseRPBackup(j, j.settings && j.settings.unit === 'lbs' ? 0.45359237 : 1);
+            syncFromTracker();
+            showToast(`Uvezeno ${count} treninga iz RP backupa`);
+          }
+        } else if (kind === 'body') {
+          count = parseRenphoCSV(text);
+          showToast(`Uvezeno ${count} mjerenja s vage`);
+        } else if (kind === 'fitness') {
+          if (file.name.toLowerCase().endsWith('.json')) {
+            const j = JSON.parse(text);
+            const arr = Array.isArray(j) ? j : (j.data || []);
+            count = arr.length;
+            arr.forEach(x => {
+              const d = normalizeDate(x.date || x.datum);
+              if (!d) return;
+              appState.fitnessLogs = appState.fitnessLogs.filter(f => f.date !== d);
+              appState.fitnessLogs.push({ date: d, steps: x.steps || null, sleepHours: x.sleepHours || null, activeKcal: x.activeKcal || null });
+            });
+            appState.fitnessLogs.sort((a, b) => a.date.localeCompare(b.date));
+            appState.meta.lastFitnessImport = new Date().toISOString();
+          } else {
+            count = parseGenericFitnessCSV(text);
+          }
+          showToast(`Uvezeno ${count} fitness zapisa`);
+        }
+        await dbSet(STATE_KEY, appState);
+        render();
+      } catch (err) {
+        showToast('Greška: ' + err.message);
+      } finally {
+        input.value = '';
+      }
+    }
+
+    
+    function downloadBlob(filename, content, mime = 'application/json') {
+      const blob = new Blob([content], { type: mime + ';charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportAnalyticsJSON() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        version: 'v1.3',
+        prefs: appState.prefs,
+        meta: appState.meta,
+        exercises: appState.exercises,
+        workouts: appState.workouts,
+        bodyLogs: appState.bodyLogs,
+        fitnessLogs: appState.fitnessLogs
+      };
+      downloadBlob(`rp-analytics-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(payload, null, 2), 'application/json');
+      showToast('JSON backup preuzet');
+    }
+
+    function exportRenphoCSV() {
+      if (!appState.bodyLogs.length) return showToast('Nema podataka vage za izvoz');
+      const cols = ['date','time','weight','bmi','bodyFatPct','bodyFatKg','musclePct','muscleKg','skelMusclePct','skelMuscleKg','waterPct','visceralFat','bmr','metabolicAge'];
+      const rows = [cols.join(',')];
+      appState.bodyLogs.forEach(b => rows.push(cols.map(c => b[c] ?? '').join(',')));
+      downloadBlob(`renpho-analytics-${new Date().toISOString().slice(0,10)}.csv`, rows.join('\n'), 'text/csv');
+      showToast('RENPHO CSV preuzet');
+    }
+
+    function exportCoachSummaryTXT() {
+      const mesos = getFilteredMesos();
+      const bodyDaily = getDailyBodyWeight();
+      const latestB = bodyDaily.length ? bodyDaily[bodyDaily.length - 1] : null;
+      const lines = [
+        'RP ANALYTICS v1.3 - COACH SUMMARY',
+        'Generated: ' + new Date().toISOString(),
+        'Workouts: ' + appState.workouts.length + ' | Body logs: ' + bodyDaily.length,
+        latestB ? `Latest weight: ${latestB.weight} kg | Fat: ${latestB.bodyFatPct ?? '-'}% | Muscle: ${latestB.muscleKg ?? '-'} kg` : 'No body logs',
+        '',
+        'MESOCYCLES (filtered):',
+        ...mesos.map(m => `- ${m.name}: ${m.sessions.length} sessions, ${m.totalSets} sets, ${(m.totalVol/1000).toFixed(1)}t (${m.startDate}..${m.endDate})`)
+      ];
+      downloadBlob(`rp-coach-summary-${new Date().toISOString().slice(0,10)}.txt`, lines.join('\n'), 'text/plain');
+      showToast('Coach sažetak preuzet');
+    }
+
+    function exportWorkoutsSummaryCSV() {
+      if (!appState.workouts.length) return showToast('Nema treninga za izvoz');
+      const rows = ['date,mesoName,week,day,setsCompleted,totalVolumeKg,isDeload'];
+      appState.workouts.forEach(w => rows.push([w.date, `"${(w.mesoName||'').replace(/"/g,'""')}"`, w.week, w.day, w.setsCompleted, w.totalVolume, w.isDeload ? 1 : 0].join(',')));
+      downloadBlob(`workouts-summary-${new Date().toISOString().slice(0,10)}.csv`, rows.join('\n'), 'text/csv');
+      showToast('Sažetak treninga CSV preuzet');
+    }
+
+    async function clearAllData() {
+      if (!confirm('Obrisati sve podatke uvezene u Analytics? Treninzi u trackeru ostaju.')) return;
+      appState.workouts = [];
+      appState.exercises = {};
+      appState.bodyLogs = [];
+      appState.fitnessLogs = [];
+      appState.meta = { lastWorkoutImport: null, lastBodyImport: null, lastFitnessImport: null };
+      await dbSet(STATE_KEY, appState);
+      syncFromTracker();
+      showToast('Podaci obrisani');
+      render();
+    }
+
+    // ====== Analytics Helpers ======
+    function getDailyBodyWeight() {
+      const byDate = {};
+      appState.bodyLogs.forEach(b => {
+        if (!byDate[b.date]) byDate[b.date] = b;
+        else if ((b.time || '99') < (byDate[b.date].time || '99')) byDate[b.date] = b; // morning weigh-in preferred
+      });
+      return Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function movingAvg(arr, win = 7) {
+      return arr.map((_, i) => {
+        const s = Math.max(0, i - win + 1);
+        const slice = arr.slice(s, i + 1).filter(v => v !== null && !isNaN(v));
+        return slice.length ? slice.reduce((a, b) => a + b, 0) / slice.length : null;
+      });
+    }
+
+    function getExerciseSeries(exId) {
+      const pts = [];
+      filterByRange(appState.workouts).forEach(w => {
+        const ex = w.exercises.find(e => e.exerciseId === exId);
+        if (!ex || !ex.sets.length) return;
+        let bestE1rm = 0, maxW = 0, bestSetVol = 0, totalVol = 0, maxReps = 0;
+        ex.sets.forEach(s => {
+          const e1 = epley(s.w, s.r);
+          if (e1 > bestE1rm) bestE1rm = e1;
+          if (s.w > maxW) maxW = s.w;
+          if (s.w * s.r > bestSetVol) bestSetVol = s.w * s.r;
+          totalVol += s.w * s.r;
+          if (s.r > maxReps) maxReps = s.r;
+        });
+        pts.push({
+          date: w.date, mesoName: w.mesoName, week: w.week, day: w.day,
+          e1rm: bestE1rm, maxW, bestSetVol, totalVol, maxReps, sets: ex.sets.length,
+          feedback: ex.feedback || {}
+        });
+      });
+      return pts;
+    }
+
+    function calcSlopeTrend(values) {
+      if (values.length < 3) return { pct: 0, label: 'Malo podataka', cls: 'badge-info' };
+      const recent = values.slice(-Math.min(8, values.length));
+      const first = recent[0], last = recent[recent.length - 1];
+      if (!first) return { pct: 0, label: 'Stabilno', cls: 'badge-flat' };
+      const pct = ((last - first) / first) * 100;
+      if (pct >= 1.5) return { pct, label: `Rast +${pct.toFixed(1)}%`, cls: 'badge-up' };
+      if (pct <= -1.5) return { pct, label: `Pad ${pct.toFixed(1)}%`, cls: 'badge-down' };
+      return { pct, label: `Plato ${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`, cls: 'badge-flat' };
+    }
+
+    function getMesoSummaries() {
+      const byMeso = {};
+      appState.workouts.forEach(w => {
+        const k = w.mesoName || 'Unknown';
+        if (!byMeso[k]) byMeso[k] = { name: k, sessions: [], startDate: w.date, endDate: w.date, totalVol: 0, totalSets: 0, weeks: new Set() };
+        byMeso[k].sessions.push(w);
+        if (w.date < byMeso[k].startDate) byMeso[k].startDate = w.date;
+        if (w.date > byMeso[k].endDate) byMeso[k].endDate = w.date;
+        byMeso[k].totalVol += w.totalVolume;
+        byMeso[k].totalSets += w.setsCompleted;
+        byMeso[k].weeks.add(w.week);
+      });
+      return Object.values(byMeso).sort((a, b) => a.startDate.localeCompare(b.startDate));
+    }
+
+    function getFilteredMesos() {
+      const all = getMesoSummaries();
+      if (!hideCopyMesos) return all;
+      return all.filter(m => !/\(copy\)/i.test(m.name) && m.sessions.length >= minMesoSessions);
+    }
+
+    function detectBodyAnomalies() {
+      const daily = getDailyBodyWeight();
+      const alerts = [];
+      for (let i = 1; i < daily.length; i++) {
+        const prev = daily[i - 1], cur = daily[i];
+        if (prev.bodyFatPct && cur.bodyFatPct && Math.abs(cur.bodyFatPct - prev.bodyFatPct) >= 1.5) {
+          alerts.push({
+            date: cur.date,
+            prevFat: prev.bodyFatPct,
+            curFat: cur.bodyFatPct,
+            prevMus: prev.muscleKg,
+            curMus: cur.muscleKg,
+            msg: `Promjena masti ${prev.bodyFatPct}% → ${cur.bodyFatPct}% (mišići ${prev.muscleKg ?? '-'} → ${cur.muscleKg ?? '-'} kg). Moguća kalibracija/režim vage.`
+          });
+        }
+      }
+      return alerts.slice(-5).reverse();
+    }
+
+    function getExerciseFrequency() {
+      const counts = {};
+      appState.workouts.forEach(w => {
+        w.exercises.forEach(ex => {
+          counts[ex.exerciseId] = (counts[ex.exerciseId] || 0) + 1;
+        });
+      });
+      return Object.entries(counts)
+        .map(([id, count]) => ({ id, count, name: (appState.exercises[id] && appState.exercises[id].name) || id, muscle: (appState.exercises[id] && appState.exercises[id].muscle) || 'Other' }))
+        .sort((a, b) => b.count - a.count);
+    }
+
+    // ====== Views ======
+    function renderEmptyState() {
+      return `
+        <div class="card" style="text-align:center;padding:28px 18px;">
+          <div style="font-size:34px;margin-bottom:8px;">📊</div>
+          <h2 style="margin:0 0 6px 0;font-size:18px;font-weight:800;">Dobrodošao u RP Analytics</h2>
+          <p class="card-sub" style="max-width:360px;margin:0 auto 16px auto;">
+            Sve ostaje 100% lokalno i privatno u tvom pregledniku (IndexedDB). Uvezi svoj <strong>RP Hypertrophy JSON</strong> backup i <strong>RENPHO CSV</strong> s vage da otključaš sve trendove i grafove.
+          </p>
+          <button class="btn btn-accent" onclick="switchTab('data')">Uvezi podatke sada</button>
+        </div>
+      `;
+    }
+
+    function renderOverview() {
+      if (!appState.workouts.length && !appState.bodyLogs.length) return renderEmptyState();
+      const ws = filterByRange(appState.workouts);
+      const bodyDaily = filterByRange(getDailyBodyWeight());
+
+      const totalSessions = ws.length;
+      const totalSets = ws.reduce((a, w) => a + w.setsCompleted, 0);
+      const totalTons = ws.reduce((a, w) => a + w.totalVolume, 0) / 1000;
+      const latestW = bodyDaily.length ? bodyDaily[bodyDaily.length - 1].weight : null;
+      const firstW = bodyDaily.length ? bodyDaily[0].weight : null;
+      const wDiff = (latestW && firstW) ? latestW - firstW : null;
+
+      // Heatmap last 91 days (13x7)
+      const volByDay = {};
+      appState.workouts.forEach(w => { volByDay[w.date] = (volByDay[w.date] || 0) + w.setsCompleted; });
+      const hmCells = [];
+      const today = new Date();
+      for (let i = 90; i >= 0; i--) {
+        const d = new Date(today.getTime() - i * 86400000).toISOString().slice(0, 10);
+        const s = volByDay[d] || 0;
+        let bg = '#16161c';
+        if (s > 0 && s <= 10) bg = 'rgba(239,35,60,0.35)';
+        else if (s <= 16) bg = 'rgba(239,35,60,0.65)';
+        else if (s > 16) bg = '#ef233c';
+        hmCells.push(`<div class="hm-cell" style="background:${bg}" title="${d}: ${s} serija"></div>`);
+      }
+
+      return `
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-label">Treninga</div>
+            <div class="kpi-val">${fmtInt(totalSessions)}</div>
+            <div class="kpi-delta neu">${currentRange === 'all' ? 'Ukupno' : 'Zadnjih ' + currentRange + 'd'}</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Serija</div>
+            <div class="kpi-val">${fmtInt(totalSets)}</div>
+            <div class="kpi-delta neu">${totalSessions ? fmtNum(totalSets / totalSessions, 1) : '—'} / tren.</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Tonaža</div>
+            <div class="kpi-val">${fmtNum(totalTons, 1)}t</div>
+            <div class="kpi-delta neu">Radni volumen</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Tj. težina</div>
+            <div class="kpi-val">${latestW ? fmtNum(latestW, 1) + ' kg' : '—'}</div>
+            <div class="kpi-delta ${wDiff === null ? 'neu' : (wDiff <= 0 ? 'pos' : 'warn')}">
+              ${wDiff === null ? 'Nema vage' : (wDiff > 0 ? '+' : '') + fmtNum(wDiff, 1) + ' kg'}
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Tjelesna težina vs. Tjedni volumen</div>
+          <div class="card-sub">Prosječna težina (plavo) i ukupni volumen po tjednu (crveno)</div>
+          <div class="chart-wrap tall"><canvas id="chart-overview-main"></canvas></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Aktivnost po danima u tjednu</div>
+            <div class="card-sub">Ukupan broj treninga po danu</div>
+            <div class="chart-wrap" style="height:175px;"><canvas id="chart-dow"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="row-between" style="margin-bottom:8px;">
+              <div>
+                <div class="card-title">Dosljednost (90 dana)</div>
+                <div class="card-sub" style="margin:0;">Jača boja = više serija</div>
+              </div>
+            </div>
+            <div class="heatmap-grid">${hmCells.join('')}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function drawOverviewCharts() {
+      const ctx = document.getElementById('chart-overview-main');
+      if (!ctx) return;
+      const bodyDaily = filterByRange(getDailyBodyWeight());
+      const ws = filterByRange(appState.workouts);
+
+      // Zbroj volumena po tjednu (ponedjeljak = početak tjedna)
+      const monday = d => {
+        const t = new Date(d + 'T12:00:00Z');
+        t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7));
+        return t.toISOString().slice(0, 10);
+      };
+      const volByWeek = {}, wtByWeek = {};
+      ws.forEach(w => { const k = monday(w.date); volByWeek[k] = (volByWeek[k] || 0) + w.totalVolume; });
+      bodyDaily.forEach(b => { const k = monday(b.date); (wtByWeek[k] = wtByWeek[k] || []).push(b.weight); });
+      const keys = [...Object.keys(volByWeek), ...Object.keys(wtByWeek)].sort();
+      const labels = [];
+      if (keys.length) for (let t = Date.parse(keys[0] + 'T12:00:00Z'); t <= Date.parse(keys[keys.length - 1] + 'T12:00:00Z'); t += 7 * 86400000) labels.push(new Date(t).toISOString().slice(0, 10));
+      const wMA = labels.map(k => wtByWeek[k] ? Math.round(wtByWeek[k].reduce((x, y) => x + y, 0) / wtByWeek[k].length * 100) / 100 : null);
+      const vArr = labels.map(k => volByWeek[k] ? Math.round(volByWeek[k] / 100) / 10 : null);
+
+      charts.ov = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels.map(d => d.slice(2)),
+          datasets: [
+            {
+              label: 'Težina, prosjek tjedna (kg)',
+              data: wMA,
+              borderColor: '#3b82f6',
+              backgroundColor: 'rgba(59,130,246,0.1)',
+              borderWidth: 2.2,
+              pointRadius: 0,
+              spanGaps: true,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Volumen tjedna (t)',
+              data: vArr,
+              borderColor: '#ef233c',
+              backgroundColor: 'rgba(239,35,60,0.22)',
+              type: 'bar',
+              borderRadius: 3,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { labels: { color: '#d4d4d8', boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: '#71717a', maxTicksLimit: 7, font: { size: 10 } }, grid: { display: false } },
+            y: { position: 'left', ticks: { color: '#93c5fd', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.06)' } },
+            y1: { position: 'right', display: false, grid: { display: false } }
+          }
+        }
+      });
+
+      const dowCtx = document.getElementById('chart-dow');
+      if (dowCtx) {
+        const counts = [0,0,0,0,0,0,0];
+        const labelsDow = ['Ned','Pon','Uto','Sri','Čet','Pet','Sub'];
+        ws.forEach(w => {
+          const dt = new Date(w.date + 'T12:00:00');
+          if (!isNaN(dt)) counts[dt.getDay()]++;
+        });
+        const ordered = [1,2,3,4,5,6,0];
+        charts.dow = new Chart(dowCtx, {
+          type: 'bar',
+          data: {
+            labels: ordered.map(i => labelsDow[i]),
+            datasets: [{ data: ordered.map(i => counts[i]), backgroundColor: '#10b981', borderRadius: 5 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#d4d4d8', font: { size: 10 } }, grid: { display: false } },
+              y: { ticks: { color: '#71717a', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.06)' } }
+            }
+          }
+        });
+      }
+    }
+
+    function renderMesos() {
+      const allMesos = getMesoSummaries();
+      if (!allMesos.length) return renderEmptyState();
+      const mesos = getFilteredMesos();
+      const hiddenCount = allMesos.length - mesos.length;
+
+      return `
+        <div class="card">
+          <div class="row-between" style="margin-bottom:6px;">
+            <div>
+              <div class="card-title">Usporedba mezociklusa (Coach filter)</div>
+              <div class="card-sub" style="margin:0;">Prikazano: ${mesos.length} • Sakriveno kopija/kratkih: ${hiddenCount}</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="hideCopyMesos=!hideCopyMesos;render();">
+              ${hideCopyMesos ? 'Prikaži sve' : 'Sakrij (copy)'}
+            </button>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-mesos-vol"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Meso-to-Meso tablica (rast vs. prethodni)</div>
+          <div class="tbl-scroll">
+            <table class="data-tbl">
+              <thead>
+                <tr>
+                  <th>Mezociklus</th>
+                  <th>Tren.</th>
+                  <th>Ser.</th>
+                  <th>Tonaža</th>
+                  <th>Δ %</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${mesos.map((m, idx) => {
+                  const prev = idx > 0 ? mesos[idx - 1] : null;
+                  const delta = prev && prev.totalVol ? ((m.totalVol - prev.totalVol) / prev.totalVol) * 100 : null;
+                  const dHtml = delta === null ? '<span class="neu">—</span>' :
+                    `<span class="${delta >= 0 ? 'pos' : 'neg'}">${delta >= 0 ? '+' : ''}${delta.toFixed(1)}%</span>`;
+                  return `
+                    <tr>
+                      <td style="font-weight:700;color:#fff;">${m.name}<div style="font-size:10px;color:var(--text-muted);font-weight:400;">${m.startDate.slice(2)} → ${m.endDate.slice(2)}</div></td>
+                      <td>${m.sessions.length}</td>
+                      <td>${fmtInt(m.totalSets)}</td>
+                      <td style="font-weight:700;color:var(--emerald);">${fmtNum(m.totalVol / 1000, 1)}t</td>
+                      <td style="font-weight:700;">${dHtml}</td>
+                    </tr>
+                  `;
+                }).reverse().join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function drawMesosCharts() {
+      const ctx = document.getElementById('chart-mesos-vol');
+      if (!ctx) return;
+      const mesos = getFilteredMesos();
+      charts.meso = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: mesos.map(m => m.name),
+          datasets: [{
+            label: 'Tonaža (t)',
+            data: mesos.map(m => Math.round(m.totalVol / 100) / 10),
+            backgroundColor: '#ef233c',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#d4d4d8', font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: '#71717a', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.06)' } }
+          }
+        }
+      });
+    }
+
+    function renderExercises() {
+      const freq = getExerciseFrequency();
+      if (!freq.length) return renderEmptyState();
+      if (!selectedExerciseId || !freq.find(f => f.id === selectedExerciseId)) {
+        selectedExerciseId = freq[0].id;
+      }
+      const pts = getExerciseSeries(selectedExerciseId);
+      const vals = pts.map(p => p[exerciseMetric]);
+      const trend = calcSlopeTrend(vals);
+      const pr = vals.length ? Math.max(...vals) : 0;
+
+      const metricLabels = { e1rm: 'e1RM (kg)', maxW: 'Max Težina (kg)', bestSetVol: 'Najbolja serija (kg)', totalVol: 'Ukupni volumen (kg)', maxReps: 'Max Ponavljanja' };
+
+      return `
+        <div class="card">
+          <div class="card-title">Exercise Lab</div>
+          <div class="card-sub">Odaberi vježbu za kompletnu analizu napretka</div>
+          <select class="field-select" onchange="selectedExerciseId=this.value;render();">
+            ${freq.map(f => `<option value="${f.id}" ${f.id === selectedExerciseId ? 'selected' : ''}>${f.name} (${f.muscle} • ${f.count}×)</option>`).join('')}
+          </select>
+          <div class="chip-bar" style="padding-top:10px;">
+            ${Object.entries(metricLabels).map(([k, lbl]) => `
+              <button class="range-chip ${exerciseMetric === k ? 'active' : ''}" onclick="exerciseMetric='${k}';render();">${lbl}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);">
+          <div class="kpi-box">
+            <div class="kpi-label">Trenutno</div>
+            <div class="kpi-val" style="font-size:18px;">${vals.length ? fmtNum(vals[vals.length - 1], 1) : '—'}</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Rekord (PR)</div>
+            <div class="kpi-val" style="font-size:18px;color:var(--emerald);">${pr ? fmtNum(pr, 1) : '—'}</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Trend</div>
+            <div style="margin-top:8px;"><span class="badge ${trend.cls}">${trend.label}</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">${metricLabels[exerciseMetric]} kroz vrijeme</div>
+          <div class="chart-wrap tall"><canvas id="chart-exercise"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Zadnji treninzi (${pts.length})</div>
+          <div class="tbl-scroll">
+            <table class="data-tbl">
+              <thead><tr><th>Datum</th><th>Mezo</th><th>Ser.</th><th>Max kg</th><th>e1RM</th></tr></thead>
+              <tbody>
+                ${pts.slice(-15).reverse().map(p => `
+                  <tr>
+                    <td>${p.date.slice(2)}</td>
+                    <td style="color:var(--text-muted);font-size:11px;">${p.mesoName} W${p.week}</td>
+                    <td>${p.sets}</td>
+                    <td>${fmtNum(p.maxW, 1)}</td>
+                    <td style="font-weight:700;color:#fff;">${fmtNum(p.e1rm, 1)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function drawExerciseChart() {
+      const ctx = document.getElementById('chart-exercise');
+      if (!ctx || !selectedExerciseId) return;
+      const pts = getExerciseSeries(selectedExerciseId);
+      charts.ex = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: pts.map(p => p.date.slice(2)),
+          datasets: [{
+            label: exerciseMetric.toUpperCase(),
+            data: pts.map(p => Math.round(p[exerciseMetric] * 10) / 10),
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16,185,129,0.12)',
+            fill: true,
+            tension: 0.25,
+            pointRadius: 3
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#71717a', maxTicksLimit: 7, font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: '#a1a1aa', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.06)' } }
+          }
+        }
+      });
+    }
+
+    function renderMuscles() {
+      const ws = filterByRange(appState.workouts);
+      if (!ws.length) return renderEmptyState();
+      const setsByMuscle = {};
+      ws.forEach(w => w.exercises.forEach(ex => {
+        setsByMuscle[ex.muscle] = (setsByMuscle[ex.muscle] || 0) + ex.sets.length;
+      }));
+      const sorted = Object.entries(setsByMuscle).sort((a, b) => b[1] - a[1]);
+      const maxS = sorted.length ? sorted[0][1] : 1;
+
+      const pushSets = (setsByMuscle['Chest'] || 0) + (setsByMuscle['Shoulders'] || 0) + (setsByMuscle['Triceps'] || 0);
+      const pullSets = (setsByMuscle['Back'] || 0) + (setsByMuscle['Biceps'] || 0) + (setsByMuscle['Traps'] || 0);
+      const qSets = setsByMuscle['Quads'] || 0;
+      const hSets = setsByMuscle['Hamstrings'] || 0;
+      const gSets = setsByMuscle['Glutes'] || 0;
+
+      return `
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);">
+          <div class="kpi-box">
+            <div class="kpi-label">Push : Pull</div>
+            <div class="kpi-val">${pullSets ? fmtNum(pushSets / pullSets, 2) : '—'}</div>
+            <div class="kpi-delta neu">${pushSets} / ${pullSets}</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Quads : Hams</div>
+            <div class="kpi-val">${hSets ? fmtNum(qSets / hSets, 2) : '—'}</div>
+            <div class="kpi-delta ${hSets && qSets/hSets > 1.6 ? 'warn' : 'pos'}">${qSets} / ${hSets}</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Quads : (H+G)</div>
+            <div class="kpi-val">${(hSets+gSets) ? fmtNum(qSets / (hSets+gSets), 2) : '—'}</div>
+            <div class="kpi-delta neu">Zadnji lanac</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Radar balans mišićnih skupina</div>
+          <div class="card-sub">Vizualni prikaz simetrije volumena</div>
+          <div class="chart-wrap tall"><canvas id="chart-muscle-radar"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Ukupan broj serija po mišićnoj skupini</div>
+          <div class="card-sub">Distribucija volumena u odabranom periodu</div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:6px;">
+            ${sorted.map(([m, s]) => `
+              <div>
+                <div class="row-between" style="font-size:12.5px;">
+                  <span style="font-weight:700;color:#fff;">${m}</span>
+                  <span style="color:var(--text-muted);">${fmtInt(s)} serija</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill" style="width:${(s / maxS) * 100}%;background:var(--accent);"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function drawMuscleCharts() {
+      const ctx = document.getElementById('chart-muscle-radar');
+      if (!ctx) return;
+      const ws = filterByRange(appState.workouts);
+      const setsByMuscle = {};
+      ws.forEach(w => w.exercises.forEach(ex => {
+        setsByMuscle[ex.muscle] = (setsByMuscle[ex.muscle] || 0) + ex.sets.length;
+      }));
+      const labels = ['Back','Biceps','Shoulders','Chest','Triceps','Quads','Calves','Abs','Glutes','Hamstrings','Forearms','Traps'];
+      charts.radar = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Serije',
+            data: labels.map(l => setsByMuscle[l] || 0),
+            borderColor: '#ef233c',
+            backgroundColor: 'rgba(239,35,60,0.22)',
+            pointBackgroundColor: '#fff',
+            pointRadius: 2.5
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            r: {
+              grid: { color: 'rgba(255,255,255,0.1)' },
+              angleLines: { color: 'rgba(255,255,255,0.1)' },
+              pointLabels: { color: '#e4e4e7', font: { size: 10.5 } },
+              ticks: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    function renderFitness() {
+      const f = filterByRange(appState.fitnessLogs);
+      if (!f.length) return '';
+      const avg = k => { const v = f.map(x => x[k]).filter(x => x !== null && x !== undefined && !isNaN(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+      const box = (l, v) => `<div class="kpi-box"><div class="kpi-label">${l}</div><div class="kpi-val" style="font-size:17px;">${v}</div></div>`;
+      const sl = avg('sleepHours');
+      return `
+        <div class="card">
+          <div class="card-title">Koraci, san i kalorije</div>
+          <div class="card-sub">Dnevni prosjek u odabranom periodu (${f.length} dana)</div>
+          <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px;">
+            ${box('Koraci', fmtInt(avg('steps')))}${box('San', sl === null ? '—' : fmtNum(sl, 1) + ' h')}${box('Akt. kcal', fmtInt(avg('activeKcal')))}
+          </div>
+          <div class="chart-wrap"><canvas id="chart-fitness"></canvas></div>
+        </div>`;
+    }
+
+    function drawFitnessChart() {
+      const ctx = document.getElementById('chart-fitness');
+      const f = filterByRange(appState.fitnessLogs);
+      if (!ctx || !f.length) return;
+      charts.fit = new Chart(ctx, {
+        data: {
+          labels: f.map(x => x.date.slice(2)),
+          datasets: [
+            { type: 'line', label: 'San (h)', data: f.map(x => x.sleepHours), borderColor: '#a855f7', pointRadius: 1.5, spanGaps: true, yAxisID: 'y1' },
+            { type: 'bar', label: 'Koraci', data: f.map(x => x.steps), backgroundColor: 'rgba(59,130,246,0.45)', yAxisID: 'y' }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#d4d4d8', boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: '#71717a', maxTicksLimit: 7, font: { size: 10 } }, grid: { display: false } },
+            y: { position: 'left', beginAtZero: true, ticks: { color: '#93c5fd', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.06)' } },
+            y1: { position: 'right', beginAtZero: true, ticks: { color: '#d8b4fe', font: { size: 10 } }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function renderBody() {
+      const bodyDaily = filterByRange(getDailyBodyWeight());
+      if (!bodyDaily.length) {
+        return renderFitness() + `
+          <div class="card" style="text-align:center;padding:24px;">
+            <div style="font-size:30px;margin-bottom:6px;">⚖️</div>
+            <div class="card-title">Nema podataka s vage</div>
+            <p class="card-sub">Uvezi svoj RENPHO Health CSV u tabu za uvoz.</p>
+            <button class="btn btn-accent btn-sm" onclick="switchTab('data')">Uvezi RENPHO CSV</button>
+          </div>
+        `;
+      }
+      const latest = bodyDaily[bodyDaily.length - 1];
+      const first = bodyDaily[0];
+      const diff = latest.weight - first.weight;
+
+      return `
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-label">Zadnja težina</div>
+            <div class="kpi-val">${fmtNum(latest.weight, 2)}</div>
+            <div class="kpi-delta ${diff <= 0 ? 'pos' : 'warn'}">${diff > 0 ? '+' : ''}${fmtNum(diff, 2)} kg</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">TJ. mast %</div>
+            <div class="kpi-val">${latest.bodyFatPct ? fmtNum(latest.bodyFatPct, 1) + '%' : '—'}</div>
+            <div class="kpi-delta neu">${latest.bodyFatKg ? fmtNum(latest.bodyFatKg, 1) + ' kg' : ''}</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Mišići (kg)</div>
+            <div class="kpi-val">${latest.muscleKg ? fmtNum(latest.muscleKg, 1) : '—'}</div>
+            <div class="kpi-delta neu">${latest.musclePct ? fmtNum(latest.musclePct, 1) + '%' : ''}</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Voda / Visceral</div>
+            <div class="kpi-val" style="font-size:17px;">${latest.waterPct ? fmtNum(latest.waterPct, 1) + '%' : '—'} / ${latest.visceralFat ?? '—'}</div>
+            <div class="kpi-delta neu">BMR: ${latest.bmr ?? '—'} kcal</div>
+          </div>
+        </div>
+        ${(() => {
+          const alerts = detectBodyAnomalies();
+          if (!alerts.length) return '';
+          return `
+            <div class="insight-card warn">
+              <div class="row-between" style="margin-bottom:4px;">
+                <span style="font-size:13px;font-weight:800;color:#fff;">Coach Reality Check • Skok na vagi (${alerts[0].date})</span>
+                <span class="prio-pill prio-med">KALIBRACIJA?</span>
+              </div>
+              <div style="font-size:12px;color:var(--text-muted);line-height:1.45;">${alerts[0].msg}</div>
+            </div>
+          `;
+        })()}
+        <div class="card">
+          <div class="card-title">Težina i 7-dnevni trend (RENPHO)</div>
+          <div class="card-sub">Dnevno jutarnje mjerenje (točkice) i glatki 7d prosjek</div>
+          <div class="chart-wrap tall"><canvas id="chart-body-weight"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Tjelesna kompozicija (% masti vs. mišići kg)</div>
+          <div class="chart-wrap"><canvas id="chart-body-comp"></canvas></div>
+        </div>
+      `;
+    }
+
+    function drawBodyCharts() {
+      const c1 = document.getElementById('chart-body-weight');
+      const bodyDaily = filterByRange(getDailyBodyWeight());
+      if (c1 && bodyDaily.length) {
+        const ws = bodyDaily.map(b => b.weight);
+        const ma = movingAvg(ws, 7);
+        charts.bw = new Chart(c1, {
+          type: 'line',
+          data: {
+            labels: bodyDaily.map(b => b.date.slice(2)),
+            datasets: [
+              { label: '7d prosjek', data: ma, borderColor: '#3b82f6', borderWidth: 2.5, pointRadius: 0, tension: 0.25 },
+              { label: 'Dnevno', data: ws, borderColor: 'rgba(255,255,255,0.28)', borderWidth: 1, pointRadius: 2, showLine: false }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#d4d4d8', boxWidth: 12, font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: '#71717a', maxTicksLimit: 7, font: { size: 10 } }, grid: { display: false } },
+              y: { ticks: { color: '#93c5fd', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.06)' } }
+            }
+          }
+        });
+      }
+
+      const c2 = document.getElementById('chart-body-comp');
+      if (c2 && bodyDaily.length) {
+        charts.bc = new Chart(c2, {
+          type: 'line',
+          data: {
+            labels: bodyDaily.map(b => b.date.slice(2)),
+            datasets: [
+              { label: 'Mast %', data: bodyDaily.map(b => b.bodyFatPct), borderColor: '#f59e0b', pointRadius: 0, yAxisID: 'y' },
+              { label: 'Mišići kg', data: bodyDaily.map(b => b.muscleKg), borderColor: '#10b981', pointRadius: 0, yAxisID: 'y1' }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#d4d4d8', boxWidth: 12, font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: '#71717a', maxTicksLimit: 7, font: { size: 10 } }, grid: { display: false } },
+              y: { position: 'left', ticks: { color: '#fde68a', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.06)' } },
+              y1: { position: 'right', ticks: { color: '#6ee7b7', font: { size: 10 } }, grid: { display: false } }
+            }
+          }
+        });
+      }
+    }
+
+    function renderInsights() {
+      if (!appState.workouts.length) return renderEmptyState();
+      const ws = filterByRange(appState.workouts);
+      const setsByMuscle = {};
+      ws.forEach(w => w.exercises.forEach(ex => {
+        setsByMuscle[ex.muscle] = (setsByMuscle[ex.muscle] || 0) + ex.sets.length;
+      }));
+
+      const qSets = setsByMuscle['Quads'] || 0;
+      const hSets = setsByMuscle['Hamstrings'] || 0;
+      const gSets = setsByMuscle['Glutes'] || 0;
+      const tSets = setsByMuscle['Traps'] || 0;
+      const fSets = setsByMuscle['Forearms'] || 0;
+      const cSets = setsByMuscle['Calves'] || 0;
+
+      const priorities = [];
+      if (hSets > 0 && qSets / hSets > 1.5) {
+        priorities.push({
+          prio: 'PRIORITET 1', cls: 'prio-high', cardCls: 'warn',
+          title: `Izjednači zadnju ložu (Quads : Hamstrings = ${(qSets/hSets).toFixed(2)})`,
+          body: `Imaš ${qSets} serija za Quads naspram ${hSets} za Hamstrings. Dodaj +2–3 serije ležećeg/sjedećeg pregiba lože ili RDL-a po tjednu, a Quads drži na održavanju u 1. tjednu meza.`
+        });
+      }
+      const upperSets = (setsByMuscle['Back'] || 0) + (setsByMuscle['Shoulders'] || 0);
+      const armSets = (setsByMuscle['Biceps'] || 0) + (setsByMuscle['Triceps'] || 0);
+      if (upperSets > 0 && tSets < upperSets * 0.1) {
+        priorities.push({
+          prio: 'PRIORITET 2', cls: 'prio-med', cardCls: 'info',
+          title: `Pojačaj trapez (Traps: ${tSets} serija)`,
+          body: `U odabranom periodu Traps ima manje od 10% serija za Back i Shoulders (${tSets} / ${upperSets}). Ubaci 2–3 kontrolirane serije shrugova ili kabel-shrugova na kraju treninga leđa/ramena.`
+        });
+      }
+      if (armSets > 0 && fSets < armSets * 0.15) {
+        priorities.push({
+          prio: 'PRIORITET 3', cls: 'prio-med', cardCls: 'info',
+          title: `Podlaktice i hvat (Forearms: ${fSets} serija)`,
+          body: `Podlaktice imaju manje od 15% serija za ruke (${fSets} / ${armSets}). Dodaj 2 serije wrist curlova ili reverse curlova u zadnje 2 serije treninga ruku.`
+        });
+      }
+      if (gSets < hSets * 1.15) {
+        priorities.push({
+          prio: 'BALANS', cls: 'prio-ok', cardCls: 'good',
+          title: `Gluteusi vs. Hamstrings (${gSets} / ${hSets})`,
+          body: `Dobar odnos kukova — zadrži hip thrust / kickback rotaciju uz kontrolirani RIR.`
+        });
+      }
+
+      const freq = getExerciseFrequency().slice(0, 20);
+      const exCards = [];
+      freq.forEach(f => {
+        const pts = getExerciseSeries(f.id);
+        if (pts.length < 4) return;
+        const t = calcSlopeTrend(pts.map(p => p.e1rm));
+        if (t.pct >= 3) {
+          exCards.push({ cls: 'good', title: `Rast: ${f.name}`, body: `e1RM +${t.pct.toFixed(1)}% kroz zadnjih ${Math.min(8, pts.length)} treninga.` });
+        } else if (t.pct <= -2.5) {
+          exCards.push({ cls: 'warn', title: `Pad: ${f.name}`, body: `e1RM ${t.pct.toFixed(1)}% — provjeri oporavak i tehniku.` });
+        } else if (pts.length >= 6 && Math.abs(t.pct) < 1.2) {
+          exCards.push({ cls: 'info', title: `Plato: ${f.name}`, body: `Stagnacija (${t.pct >= 0 ? '+' : ''}${t.pct.toFixed(1)}%) — razmisli o zamjeni vježbe.` });
+        }
+      });
+
+      return `
+        <div class="card">
+          <div class="card-title">Plan prioriteta i izjednačavanja</div>
+          <div class="card-sub">Što prvo popraviti u sljedećem mezociklusu</div>
+          <div style="display:flex;flex-direction:column;gap:9px;">
+            ${priorities.map(p => `
+              <div class="insight-card ${p.cardCls}">
+                <div class="row-between" style="margin-bottom:4px;">
+                  <span style="font-size:13px;font-weight:800;color:#fff;">${p.title}</span>
+                  <span class="prio-pill ${p.cls}">${p.prio}</span>
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);line-height:1.45;">${p.body}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Auto-Coach • Trendovi po vježbama</div>
+          <div class="card-sub">Automatski izvučeni signali rasta, platoa i pada</div>
+          <div style="display:flex;flex-direction:column;gap:9px;">
+            ${exCards.slice(0, 10).map(c => `
+              <div class="insight-card ${c.cls}">
+                <div style="font-size:13px;font-weight:800;color:#fff;margin-bottom:3px;">${c.title}</div>
+                <div style="font-size:12px;color:var(--text-muted);line-height:1.4;">${c.body}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDataHub() {
+      return `
+        <div class="card">
+          <div class="card-title">Uvoz podataka (Data Hub)</div>
+          <div class="card-sub">Svi podaci ostaju isključivo lokalno na tvom uređaju (IndexedDB).</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="import-slot">
+              <div class="row-between">
+                <strong style="font-size:13.5px;">1. Treninzi${trackerCount ? ': spojeno s trackerom ✓' : ''}</strong>
+                <span class="badge badge-info">${appState.workouts.length} treninga</span>
+              </div>
+              <div class="card-sub" style="margin:0;">${trackerCount ? 'Čitaju se automatski iz trackera. Uvoz ti ne treba, osim za vraćanje Analytics kopije.' : 'U trackeru na ovom uređaju još nema treninga. Možeš uvesti RP ili Analytics backup.'}</div>
+              <input type="file" accept=".json" onchange="handleFileUpload('workout', this)" style="font-size:12px;" />
+            </div>
+
+            <div class="import-slot">
+              <div class="row-between">
+                <strong style="font-size:13.5px;">2. RENPHO Smart Vaga (.csv)</strong>
+                <span class="badge badge-up">${appState.bodyLogs.length} mjerenja</span>
+              </div>
+              <div class="card-sub" style="margin:0;">Automatski čita Datum, Gewicht, Körperfettanteil, Muskelmasse, Wasser, Viszeralfett i BMR.</div>
+              <input type="file" accept=".csv" onchange="handleFileUpload('body', this)" style="font-size:12px;" />
+            </div>
+
+            <div class="import-slot">
+              <div class="row-between">
+                <strong style="font-size:13.5px;">3. Fitness aplikacija (.csv / .json)</strong>
+                <span class="badge badge-flat">${appState.fitnessLogs.length} zapisa</span>
+              </div>
+              <div class="card-sub" style="margin:0;">Opcionalno: koraci, san, aktivne kalorije</div>
+              <input type="file" accept=".csv,.json" onchange="handleFileUpload('fitness', this)" style="font-size:12px;" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Izgled aplikacije</div>
+          <div class="row-between" style="margin:10px 0;">
+            <span style="font-size:13px;">Pure OLED Black</span>
+            <button class="btn btn-ghost btn-sm" onclick="toggleOled()">${appState.prefs.oled ? 'UKLJUČENO' : 'ISKLJUČENO'}</button>
+          </div>
+          <div class="row-between">
+            <span style="font-size:13px;">Akcent boja</span>
+            <div class="row-center">
+              <button class="accent-dot ${appState.prefs.accent==='rose'?'active':''}" style="background:#ef233c" onclick="setAccent('rose')"></button>
+              <button class="accent-dot ${appState.prefs.accent==='emerald'?'active':''}" style="background:#10b981" onclick="setAccent('emerald')"></button>
+              <button class="accent-dot ${appState.prefs.accent==='blue'?'active':''}" style="background:#3b82f6" onclick="setAccent('blue')"></button>
+              <button class="accent-dot ${appState.prefs.accent==='amber'?'active':''}" style="background:#f59e0b" onclick="setAccent('amber')"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Izvoz i sigurnosna kopija (Export)</div>
+          <div class="card-sub">Sačuvaj svoju analitičku bazu ili tablice lokalno</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button class="btn btn-accent btn-sm" onclick="exportAnalyticsJSON()">JSON Backup</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportRenphoCSV()">RENPHO CSV</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportWorkoutsSummaryCSV()">Treninzi CSV</button>
+            <button class="btn btn-ghost btn-sm" onclick="exportCoachSummaryTXT()">Coach sažetak (.txt)</button>
+          </div>
+        </div>
+
+        <button class="btn btn-ghost" style="color:#fca5a5;" onclick="clearAllData()">Obriši podatke uvezene u Analytics</button>
+      `;
+    }
+
+    function render() {
+      destroyCharts();
+      const view = document.getElementById('view');
+      const status = document.getElementById('status-line');
+      status.textContent = `${appState.workouts.length} treninga • ${appState.bodyLogs.length} mjerenja vage • ${trackerCount ? 'spojeno s trackerom' : 'lokalno'}`;
+
+      if (currentTab === 'overview') { view.innerHTML = renderOverview(); drawOverviewCharts(); }
+      else if (currentTab === 'mesos') { view.innerHTML = renderMesos(); drawMesosCharts(); }
+      else if (currentTab === 'exercises') { view.innerHTML = renderExercises(); drawExerciseChart(); }
+      else if (currentTab === 'muscles') { view.innerHTML = renderMuscles(); drawMuscleCharts(); }
+      else if (currentTab === 'body') { view.innerHTML = renderBody() + (filterByRange(getDailyBodyWeight()).length ? renderFitness() : ''); drawBodyCharts(); drawFitnessChart(); }
+      else if (currentTab === 'insights') { view.innerHTML = renderInsights(); }
+      else if (currentTab === 'data') { view.innerHTML = renderDataHub(); }
+    }
+
+    (async function init() {
+      const saved = await dbGet(STATE_KEY);
+      if (saved) appState = { ...appState, ...saved, prefs: { ...appState.prefs, ...(saved.prefs || {}) } };
+      applyPrefs();
+      syncFromTracker();
+      render();
+    })();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncFromTracker(); render(); } });
+  </script>
+</body>
+</html>
