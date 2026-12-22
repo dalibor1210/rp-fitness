@@ -270,7 +270,7 @@
     <header class="topbar">
       <div class="row-between">
         <div>
-          <h1 class="brand-title">RP Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v1.4</span></h1>
+          <h1 class="brand-title">RP Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v1.5</span></h1>
           <div class="brand-sub" id="status-line">Lokalna baza (IndexedDB) • Privatno u pregledniku</div>
         </div>
         <div class="row-center">
@@ -505,6 +505,7 @@
       appState.bodyLogs = merge(appState.bodyLogs, j.bodyLogs, x => x.key || (x.date + '_' + (x.time || '')));
       appState.fitnessLogs = merge(appState.fitnessLogs, j.fitnessLogs, x => x.date);
       appState.exercises = { ...appState.exercises, ...(j.exercises || {}) };
+      if (j.scaleChangeDate) appState.scaleChangeDate = j.scaleChangeDate;
       if (j.prefs) appState.prefs = { ...appState.prefs, ...j.prefs };
       applyPrefs();
       syncFromTracker();
@@ -760,7 +761,8 @@
         exercises: appState.exercises,
         workouts: appState.workouts,
         bodyLogs: appState.bodyLogs,
-        fitnessLogs: appState.fitnessLogs
+        fitnessLogs: appState.fitnessLogs,
+        scaleChangeDate: appState.scaleChangeDate || null
       };
       downloadBlob(`rp-analytics-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(payload, null, 2), 'application/json');
       showToast('JSON backup preuzet');
@@ -805,6 +807,7 @@
       appState.workouts = [];
       appState.exercises = {};
       appState.bodyLogs = [];
+      appState.scaleChangeDate = null;
       appState.fitnessLogs = [];
       appState.meta = { lastWorkoutImport: null, lastBodyImport: null, lastFitnessImport: null };
       await dbSet(STATE_KEY, appState);
@@ -886,8 +889,52 @@
       return all.filter(m => !/\(copy\)/i.test(m.name) && m.sessions.length >= minMesoSessions);
     }
 
-    function detectBodyAnomalies() {
+    // Nova vaga: mast i mišići prije i poslije tog dana nisu usporedivi
+    function setScaleChange(date) {
+      appState.scaleChangeDate = date || null;
+      dbSet(STATE_KEY, appState);
+      render();
+    }
+
+    function getScaleJump() {
+      const d = appState.scaleChangeDate;
+      if (!d) return null;
       const daily = getDailyBodyWeight();
+      const before = daily.filter(b => b.date < d).slice(-7), after = daily.filter(b => b.date >= d).slice(0, 7);
+      const avg = (a, k) => { const v = a.map(x => x[k]).filter(x => x !== null && x !== undefined && !isNaN(x)); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+      return ['bodyFatPct', 'muscleKg', 'weight'].map(k => [avg(before, k), avg(after, k)]);
+    }
+
+    function deltaSinceScale(key, unit) {
+      const d = appState.scaleChangeDate;
+      if (!d) return '';
+      const v = filterByRange(getDailyBodyWeight()).filter(b => b.date >= d && b[key]);
+      if (v.length < 2) return '';
+      const x = v[v.length - 1][key] - v[0][key];
+      return `${x > 0 ? '+' : ''}${fmtNum(x, 1)}${unit} na novoj vagi`;
+    }
+
+    function renderScaleCard() {
+      const d = appState.scaleChangeDate;
+      if (!d) return '';
+      const j = getScaleJump();
+      const row = (label, v, unit) => v[0] === null || v[1] === null ? '' : `
+        <div class="row-between" style="font-size:12.5px;padding:3px 0;"><span style="color:var(--text-muted);">${label}</span><strong>${fmtNum(v[0], 1)}${unit} → ${fmtNum(v[1], 1)}${unit}</strong></div>`;
+      return `
+        <div class="insight-card info">
+          <div class="row-between" style="margin-bottom:6px;">
+            <span style="font-size:13px;font-weight:800;color:#fff;">Nova vaga</span>
+            <input type="date" value="${d}" onchange="if(this.value)setScaleChange(this.value)" class="field-input" style="width:auto;padding:5px 8px;font-size:12px;color-scheme:dark;" />
+          </div>
+          ${row('Mast', j[0], '%')}${row('Mišići', j[1], ' kg')}${row('Težina', j[2], ' kg')}
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.45;margin-top:6px;">Prosjek zadnjih mjerenja na staroj i prvih na novoj vagi. Skok je uglavnom razlika između vaga, zato napredak masti i mišića računam samo od nove vage.</div>
+          <button class="btn btn-ghost btn-sm" style="margin-top:8px;" onclick="setScaleChange(null)">Poništi novu vagu</button>
+        </div>`;
+    }
+
+    function detectBodyAnomalies() {
+      // Nakon promjene vage uspoređuju se samo mjerenja s nove vage
+      const daily = getDailyBodyWeight().filter(b => !appState.scaleChangeDate || b.date >= appState.scaleChangeDate);
       const alerts = [];
       for (let i = 1; i < daily.length; i++) {
         const prev = daily[i - 1], cur = daily[i];
@@ -1439,12 +1486,12 @@
           <div class="kpi-box">
             <div class="kpi-label">TJ. mast %</div>
             <div class="kpi-val">${latest.bodyFatPct ? fmtNum(latest.bodyFatPct, 1) + '%' : '—'}</div>
-            <div class="kpi-delta neu">${latest.bodyFatKg ? fmtNum(latest.bodyFatKg, 1) + ' kg' : ''}</div>
+            <div class="kpi-delta neu">${deltaSinceScale('bodyFatPct', '%') || (latest.bodyFatKg ? fmtNum(latest.bodyFatKg, 1) + ' kg' : '')}</div>
           </div>
           <div class="kpi-box">
             <div class="kpi-label">Mišići (kg)</div>
             <div class="kpi-val">${latest.muscleKg ? fmtNum(latest.muscleKg, 1) : '—'}</div>
-            <div class="kpi-delta neu">${latest.musclePct ? fmtNum(latest.musclePct, 1) + '%' : ''}</div>
+            <div class="kpi-delta neu">${deltaSinceScale('muscleKg', ' kg') || (latest.musclePct ? fmtNum(latest.musclePct, 1) + '%' : '')}</div>
           </div>
           <div class="kpi-box">
             <div class="kpi-label">Voda / Visceral</div>
@@ -1452,6 +1499,7 @@
             <div class="kpi-delta neu">BMR: ${latest.bmr ?? '—'} kcal</div>
           </div>
         </div>
+        ${renderScaleCard()}
         ${(() => {
           const alerts = detectBodyAnomalies();
           if (!alerts.length) return '';
@@ -1462,6 +1510,7 @@
                 <span class="prio-pill prio-med">KALIBRACIJA?</span>
               </div>
               <div style="font-size:12px;color:var(--text-muted);line-height:1.45;">${alerts[0].msg}</div>
+              <button class="btn btn-ghost btn-sm" style="margin-top:8px;" onclick="setScaleChange('${alerts[0].date}')">Od tog dana imam novu vagu</button>
             </div>
           `;
         })()}
@@ -1509,10 +1558,19 @@
           type: 'line',
           data: {
             labels: bodyDaily.map(b => b.date.slice(2)),
-            datasets: [
-              { label: 'Mast %', data: bodyDaily.map(b => b.bodyFatPct), borderColor: '#f59e0b', pointRadius: 0, yAxisID: 'y' },
-              { label: 'Mišići kg', data: bodyDaily.map(b => b.muscleKg), borderColor: '#10b981', pointRadius: 0, yAxisID: 'y1' }
-            ]
+            datasets: (() => {
+              const d = appState.scaleChangeDate;
+              const split = d && bodyDaily.some(b => b.date < d) && bodyDaily.some(b => b.date >= d);
+              const line = (label, k, color, axis) => {
+                const base = { borderColor: color, pointRadius: 0, yAxisID: axis };
+                if (!split) return [{ ...base, label, data: bodyDaily.map(b => b[k]) }];
+                return [
+                  { ...base, label: label + ' (stara vaga)', data: bodyDaily.map(b => b.date < d ? b[k] : null), borderColor: color + '80', borderDash: [4, 4] },
+                  { ...base, label, data: bodyDaily.map(b => b.date >= d ? b[k] : null), pointRadius: 1.5 }
+                ];
+              };
+              return [...line('Mast %', 'bodyFatPct', '#f59e0b', 'y'), ...line('Mišići kg', 'muscleKg', '#10b981', 'y1')];
+            })()
           },
           options: {
             responsive: true, maintainAspectRatio: false,

@@ -771,7 +771,16 @@
 ["Podlaktice i hvat (Forearms: {#} serija)", "Forearms and grip (forearms: {1} sets)", "Unterarme und Griff ({1} Sätze)"],
 ["Podlaktice imaju manje od 15% serija za ruke ({#} / {#}). Dodaj 2 serije wrist curlova ili reverse curlova u zadnje 2 serije treninga ruku.", "Forearms got under 15% of your arm sets ({1} / {2}). Add 2 sets of wrist curls or reverse curls at the end of arm day.", "Die Unterarme haben weniger als 15 % der Armsätze ({1} / {2}). Mach am Ende des Armtrainings 2 Sätze Wrist Curls oder Reverse Curls."],
 ["Gluteusi vs. Hamstrings ({#} / {#})", "Glutes vs. hamstrings ({1} / {2})", "Gesäß und Beinbeuger ({1} / {2})"],
-["Dobar odnos kukova — zadrži hip thrust / kickback rotaciju uz kontrolirani RIR.", "Good hip balance: keep rotating hip thrusts and kickbacks with controlled RIR.", "Gutes Verhältnis: bleib bei Hip Thrusts und Kickbacks im Wechsel mit kontrolliertem RIR."]
+["Dobar odnos kukova — zadrži hip thrust / kickback rotaciju uz kontrolirani RIR.", "Good hip balance: keep rotating hip thrusts and kickbacks with controlled RIR.", "Gutes Verhältnis: bleib bei Hip Thrusts und Kickbacks im Wechsel mit kontrolliertem RIR."],
+["Nova vaga", "New scale", "Neue Waage"],
+["Mast", "Fat", "Fett"],
+["Težina", "Weight", "Gewicht"],
+["Od tog dana imam novu vagu", "I got a new scale that day", "Seit diesem Tag habe ich eine neue Waage"],
+["Poništi novu vagu", "Undo new scale", "Neue Waage zurücknehmen"],
+["{} na novoj vagi", "{1} on new scale", "{1} auf neuer Waage"],
+["Mast % (stara vaga)", "Fat % (old scale)", "Fett % (alte Waage)"],
+["Mišići kg (stara vaga)", "Muscle kg (old scale)", "Muskeln kg (alte Waage)"],
+["Prosjek zadnjih mjerenja na staroj i prvih na novoj vagi. Skok je uglavnom razlika između vaga, zato napredak masti i mišića računam samo od nove vage.", "Average of the last readings on the old scale and the first on the new one. The jump is mostly the difference between scales, so fat and muscle progress counts only from the new scale.", "Durchschnitt der letzten Messungen auf der alten und der ersten auf der neuen Waage. Der Sprung kommt vor allem vom Waagenwechsel, daher zählt der Fortschritt bei Fett und Muskeln erst ab der neuen Waage."]
 ],
 "common": [
 ["Back", "Leđa", "Rücken"],
