@@ -187,17 +187,6 @@
     .badge-down { background: rgba(239,68,68,0.16); color: #fca5a5; }
     .badge-info { background: var(--blue-soft); color: #93c5fd; }
 
-    .heatmap-grid {
-      display: grid;
-      grid-template-columns: repeat(13, 1fr);
-      gap: 3px;
-    }
-    .hm-cell {
-      aspect-ratio: 1;
-      border-radius: 3px;
-      background: #16161c;
-    }
-
     .insight-card {
       background: var(--bg-sub);
       border: 1px solid var(--border);
@@ -270,7 +259,7 @@
     <header class="topbar">
       <div class="row-between">
         <div>
-          <h1 class="brand-title">RP Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v1.5</span></h1>
+          <h1 class="brand-title">RP Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v1.6</span></h1>
           <div class="brand-sub" id="status-line">Lokalna baza (IndexedDB) • Privatno u pregledniku</div>
         </div>
         <div class="row-center">
@@ -978,6 +967,68 @@
       `;
     }
 
+    // Snaga po mišiću: najbolji e1RM svake vježbe u zadnjih 6 tjedana prema 6 tjedana prije toga.
+    // Uzima se najbolji rezultat, pa deload tjedan ne kvari usporedbu.
+    const PROGRESS_DAYS = 42;
+    function getMuscleProgress() {
+      const all = appState.workouts;
+      if (!all.length) return null;
+      const end = Date.parse(all[all.length - 1].date + 'T12:00:00Z');
+      const age = w => Math.round((end - Date.parse(w.date + 'T12:00:00Z')) / 86400000);
+      const now = all.filter(w => age(w) < PROGRESS_DAYS);
+      const old = all.filter(w => age(w) >= PROGRESS_DAYS && age(w) < 2 * PROGRESS_DAYS);
+      const collect = list => {
+        const ex = {}, sets = {};
+        list.forEach(w => w.exercises.forEach(e => {
+          sets[e.muscle] = (sets[e.muscle] || 0) + e.sets.length;
+          const best = Math.max(0, ...e.sets.map(x => epley(x.w, x.r)));
+          if (!best) return;
+          const o = ex[e.exerciseId] = ex[e.exerciseId] || { muscle: e.muscle, best: 0, days: new Set(), sets: 0 };
+          o.best = Math.max(o.best, best); o.days.add(w.date); o.sets += e.sets.length;
+        }));
+        return { ex, sets };
+      };
+      const A = collect(now), B = collect(old), weeks = PROGRESS_DAYS / 7;
+      const rows = Object.keys({ ...A.sets, ...B.sets }).map(m => {
+        let sum = 0, wt = 0;
+        Object.entries(A.ex).forEach(([id, a]) => {
+          const b = B.ex[id];
+          if (a.muscle !== m || !b || a.days.size < 2 || b.days.size < 2) return;
+          sum += (a.best / b.best - 1) * 100 * a.sets; wt += a.sets;
+        });
+        return { muscle: m, pct: wt ? Math.round(sum / wt * 10) / 10 : null, now: (A.sets[m] || 0) / weeks, old: (B.sets[m] || 0) / weeks };
+      }).sort((x, y) => (y.pct === null ? -999 : y.pct) - (x.pct === null ? -999 : x.pct) || y.now - x.now);
+      const perWeek = l => new Set(l.map(w => w.id)).size / weeks;
+      return { rows, now: perWeek(now), old: perWeek(old), hasOld: old.length > 0 };
+    }
+
+    function renderMuscleProgress() {
+      const p = getMuscleProgress();
+      if (!p) return '';
+      const badge = r => {
+        if (r.pct === null) return '<span class="badge badge-info">Nema usporedbe</span>';
+        const v = `${r.pct > 0 ? '+' : ''}${fmtNum(r.pct, 1)}%`;
+        return r.pct >= 2 ? `<span class="badge badge-up">↑ ${v}</span>` : r.pct <= -2 ? `<span class="badge badge-down">↓ ${v}</span>` : `<span class="badge badge-flat">= ${v}</span>`;
+      };
+      return `
+          <div class="card">
+            <div class="card-title">Napredak po mišićima</div>
+            <div class="card-sub">Snaga u zadnjih 6 tjedana prema 6 tjedana prije</div>
+            ${p.rows.map(r => `
+              <div class="row-between" style="padding:7px 0;border-top:1px solid var(--border-soft);">
+                <div style="min-width:0;">
+                  <div style="font-size:13px;font-weight:700;">${r.muscle}</div>
+                  <div style="font-size:11px;color:var(--text-muted);">${fmtNum(r.old, 1)} → ${fmtNum(r.now, 1)} serija tjedno</div>
+                </div>
+                ${badge(r)}
+              </div>`).join('')}
+            <div class="row-between" style="padding-top:9px;border-top:1px solid var(--border);font-size:12px;">
+              <span style="color:var(--text-muted);">Treninga tjedno</span>
+              <strong>${p.hasOld ? fmtNum(p.old, 1) + ' → ' : ''}${fmtNum(p.now, 1)}</strong>
+            </div>
+          </div>`;
+    }
+
     function renderOverview() {
       if (!appState.workouts.length && !appState.bodyLogs.length) return renderEmptyState();
       const ws = filterByRange(appState.workouts);
@@ -989,21 +1040,6 @@
       const latestW = bodyDaily.length ? bodyDaily[bodyDaily.length - 1].weight : null;
       const firstW = bodyDaily.length ? bodyDaily[0].weight : null;
       const wDiff = (latestW && firstW) ? latestW - firstW : null;
-
-      // Heatmap last 91 days (13x7)
-      const volByDay = {};
-      appState.workouts.forEach(w => { volByDay[w.date] = (volByDay[w.date] || 0) + w.setsCompleted; });
-      const hmCells = [];
-      const today = new Date();
-      for (let i = 90; i >= 0; i--) {
-        const d = new Date(today.getTime() - i * 86400000).toISOString().slice(0, 10);
-        const s = volByDay[d] || 0;
-        let bg = '#16161c';
-        if (s > 0 && s <= 10) bg = 'rgba(239,35,60,0.35)';
-        else if (s <= 16) bg = 'rgba(239,35,60,0.65)';
-        else if (s > 16) bg = '#ef233c';
-        hmCells.push(`<div class="hm-cell" style="background:${bg}" title="${d}: ${s} serija"></div>`);
-      }
 
       return `
         <div class="kpi-grid">
@@ -1043,15 +1079,7 @@
             <div class="card-sub">Ukupan broj treninga po danu</div>
             <div class="chart-wrap" style="height:175px;"><canvas id="chart-dow"></canvas></div>
           </div>
-          <div class="card">
-            <div class="row-between" style="margin-bottom:8px;">
-              <div>
-                <div class="card-title">Dosljednost (90 dana)</div>
-                <div class="card-sub" style="margin:0;">Jača boja = više serija</div>
-              </div>
-            </div>
-            <div class="heatmap-grid">${hmCells.join('')}</div>
-          </div>
+          ${renderMuscleProgress()}
         </div>
       `;
     }

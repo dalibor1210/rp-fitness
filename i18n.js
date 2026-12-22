@@ -637,9 +637,6 @@
 ["Prosječna težina (plavo) i ukupni volumen po tjednu (crveno)", "Average weight (blue) and total volume per week (red)", "Durchschnittsgewicht (blau) und Gesamtvolumen pro Woche (rot)"],
 ["Aktivnost po danima u tjednu", "Activity by weekday", "Aktivität nach Wochentag"],
 ["Ukupan broj treninga po danu", "Total workouts per day", "Trainings pro Wochentag"],
-["Dosljednost (90 dana)", "Consistency (90 days)", "Beständigkeit (90 Tage)"],
-["Jača boja = više serija", "Stronger color = more sets", "Kräftigere Farbe = mehr Sätze"],
-["{}: {#} serija", "{1}: {2} {2|set|sets}", "{1}: {2} {2|Satz|Sätze}"],
 ["Usporedba mezociklusa (Coach filter)", "Mesocycle comparison", "Vergleich der Mesozyklen"],
 ["Prikazano: {#} • Sakriveno kopija/kratkih: {#}", "Shown: {1} • Hidden copies/short ones: {2}", "Angezeigt: {1} • Kopien/kurze ausgeblendet: {2}"],
 ["Meso-to-Meso tablica (rast vs. prethodni)", "Meso by meso (change vs. previous)", "Meso für Meso (Änderung zum vorigen)"],
@@ -780,7 +777,12 @@
 ["{} na novoj vagi", "{1} on new scale", "{1} auf neuer Waage"],
 ["Mast % (stara vaga)", "Fat % (old scale)", "Fett % (alte Waage)"],
 ["Mišići kg (stara vaga)", "Muscle kg (old scale)", "Muskeln kg (alte Waage)"],
-["Prosjek zadnjih mjerenja na staroj i prvih na novoj vagi. Skok je uglavnom razlika između vaga, zato napredak masti i mišića računam samo od nove vage.", "Average of the last readings on the old scale and the first on the new one. The jump is mostly the difference between scales, so fat and muscle progress counts only from the new scale.", "Durchschnitt der letzten Messungen auf der alten und der ersten auf der neuen Waage. Der Sprung kommt vor allem vom Waagenwechsel, daher zählt der Fortschritt bei Fett und Muskeln erst ab der neuen Waage."]
+["Prosjek zadnjih mjerenja na staroj i prvih na novoj vagi. Skok je uglavnom razlika između vaga, zato napredak masti i mišića računam samo od nove vage.", "Average of the last readings on the old scale and the first on the new one. The jump is mostly the difference between scales, so fat and muscle progress counts only from the new scale.", "Durchschnitt der letzten Messungen auf der alten und der ersten auf der neuen Waage. Der Sprung kommt vor allem vom Waagenwechsel, daher zählt der Fortschritt bei Fett und Muskeln erst ab der neuen Waage."],
+["Napredak po mišićima", "Progress by muscle", "Fortschritt pro Muskel"],
+["Snaga u zadnjih 6 tjedana prema 6 tjedana prije", "Strength in the last 6 weeks vs. the 6 before", "Kraft der letzten 6 Wochen gegenüber den 6 davor"],
+["Nema usporedbe", "No comparison", "Kein Vergleich"],
+["{#} → {#} serija tjedno", "{1} → {2} sets per week", "{1} → {2} Sätze pro Woche"],
+["Treninga tjedno", "Workouts per week", "Trainings pro Woche"]
 ],
 "common": [
 ["Back", "Leđa", "Rücken"],
