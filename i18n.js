@@ -680,9 +680,6 @@
 ["Coach Reality Check • Skok na vagi ({})", "Reality check • Jump on the scale ({1})", "Realitätscheck • Sprung auf der Waage ({1})"],
 ["KALIBRACIJA?", "CALIBRATION?", "KALIBRIERUNG?"],
 ["Promjena masti {} → {} (mišići {} → {} kg). Moguća kalibracija/režim vage.", "Body fat {1} → {2} (muscle {3} → {4} kg). The scale may have been recalibrated.", "Körperfett {1} → {2} (Muskeln {3} → {4} kg). Vielleicht wurde die Waage neu kalibriert."],
-["Težina i 7-dnevni trend (RENPHO)", "Weight and 7-day trend (RENPHO)", "Gewicht und 7-Tage-Trend (RENPHO)"],
-["Dnevno jutarnje mjerenje (točkice) i glatki 7d prosjek", "Daily morning weigh-in (dots) and 7-day average", "Tägliche Morgenmessung (Punkte) und 7-Tage-Schnitt"],
-["Tjelesna kompozicija (% masti vs. mišići kg)", "Body composition (fat % vs. muscle kg)", "Körperzusammensetzung (Fett % und Muskeln kg)"],
 ["Plan prioriteta i izjednačavanja", "Priorities and balance plan", "Plan für Prioritäten und Ausgleich"],
 ["Što prvo popraviti u sljedećem mezociklusu", "What to fix first in the next mesocycle", "Was du im nächsten Mesozyklus zuerst angehst"],
 ["Auto-Coach • Trendovi po vježbama", "Auto coach • Exercise trends", "Auto-Coach • Trends pro Übung"],
@@ -774,8 +771,6 @@
 ["Od tog dana imam novu vagu", "I got a new scale that day", "Seit diesem Tag habe ich eine neue Waage"],
 ["Poništi novu vagu", "Undo new scale", "Neue Waage zurücknehmen"],
 ["{} na novoj vagi", "{1} on new scale", "{1} auf neuer Waage"],
-["Mast % (stara vaga)", "Fat % (old scale)", "Fett % (alte Waage)"],
-["Mišići kg (stara vaga)", "Muscle kg (old scale)", "Muskeln kg (alte Waage)"],
 ["Prosjek zadnjih mjerenja na staroj i prvih na novoj vagi. Skok je uglavnom razlika između vaga, zato napredak masti i mišića računam samo od nove vage.", "Average of the last readings on the old scale and the first on the new one. The jump is mostly the difference between scales, so fat and muscle progress counts only from the new scale.", "Durchschnitt der letzten Messungen auf der alten und der ersten auf der neuen Waage. Der Sprung kommt vor allem vom Waagenwechsel, daher zählt der Fortschritt bei Fett und Muskeln erst ab der neuen Waage."],
 ["Nema usporedbe", "No comparison", "Kein Vergleich"],
 ["{#} → {#} serija tjedno", "{1} → {2} sets per week", "{1} → {2} Sätze pro Woche"],
@@ -802,7 +797,9 @@
 ["Najlakše: u RENPHO aplikaciji izvezi CSV i u popisu za dijeljenje dodirni Hypertrophy. Aplikacija mora biti instalirana.", "Easiest: export the CSV in the RENPHO app and tap Hypertrophy in the share menu. The app must be installed.", "Am einfachsten: CSV in der RENPHO-App exportieren und im Teilen-Menü auf Hypertrophy tippen. Die App muss installiert sein."],
 ["Vaga uvezena. Novih mjerenja: {#}", "Scale imported. New entries: {1}", "Waage importiert. Neue Messungen: {1}"],
 ["Vaga uvezena. Nema novih mjerenja.", "Scale imported. No new entries.", "Waage importiert. Keine neuen Messungen."],
-["Datoteka nije stigla. Pokušaj ponovno.", "The file did not arrive. Please try again.", "Die Datei ist nicht angekommen. Bitte noch einmal versuchen."]
+["Datoteka nije stigla. Pokušaj ponovno.", "The file did not arrive. Please try again.", "Die Datei ist nicht angekommen. Bitte noch einmal versuchen."],
+["Težina i sastav tijela", "Weight and body composition", "Gewicht und Körperzusammensetzung"],
+["{#} kg u 30 dana", "{1} kg in 30 days", "{1} kg in 30 Tagen"]
 ],
 "common": [
 ["Back", "Leđa", "Rücken"],

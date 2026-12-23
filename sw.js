@@ -1,7 +1,7 @@
-// RP Hypertrophy Tracker - Offline PWA Service Worker (v44 GitHub Pages)
-const CACHE_NAME = 'rp-hypertrophy-cache-v44-gh';
+// RP Hypertrophy Tracker - Offline PWA Service Worker (v45 GitHub Pages)
+const CACHE_NAME = 'rp-hypertrophy-cache-v45-gh';
 const SHARE_CACHE = 'rp-shared-file';
-const ASSETS = ['./', './index.html', './analytics.html', './i18n.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
+const ASSETS = ['./', './index.html', './analytics.html', './i18n.js', './body-chart.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -13,7 +13,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== SHARE_CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('rp-') && k !== CACHE_NAME && k !== SHARE_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

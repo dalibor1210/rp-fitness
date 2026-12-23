@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Moje tijelo</title>
+<meta name="theme-color" content="#f3f6f4" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#111715" media="(prefers-color-scheme: dark)" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="icon" href="./icon.svg" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+<script src="./body-chart.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:#f3f6f4;--card:#fff;--sub:#e8eeeb;--line:#dde5e1;--text:#17211d;--muted:#5b6a64;--accent:#0f766e;--on:#fff;--soft:#d9ebe7}
+@media(prefers-color-scheme:dark){:root{--bg:#111715;--card:#1a2220;--sub:#25302d;--line:#2c3835;--text:#ecf2ef;--muted:#9fb0a9;--accent:#5cc4b6;--on:#08201c;--soft:#1f3d38}}
+.bc{--bc-text:var(--text);--bc-muted:var(--muted);--bc-line:var(--line);--bc-sub:var(--sub);--bc-card:var(--card);--bc-accent:var(--accent);--bc-on:var(--on)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{max-width:560px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:25px;letter-spacing:-.02em;margin:0 0 14px}
+h2{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.now{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:4px;padding:2px 2px 18px}
+.now span{font-size:13px;color:var(--muted);display:block}
+.now strong{font-size:25px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.now div:first-child strong{font-size:34px;line-height:1.1}
+.now small{font-size:13px;font-weight:600}
+.now div{align-self:end}
+.btn{min-height:48px;border-radius:13px;border:0;background:var(--accent);color:var(--on);font-weight:650;padding:0 18px;width:100%}
+.btn.two{background:var(--sub);color:var(--text)}.btn.bad{background:none;color:#c2413a}
+@media(prefers-color-scheme:dark){.btn.bad{color:#f19a92}}
+.stack{display:grid;gap:8px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.form label{font-size:13px;color:var(--muted);min-width:0}
+.form input{display:block;width:100%;min-width:0;min-height:48px;margin-top:4px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px;color:var(--text)}
+.form .full{grid-column:1/-1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.chips button{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:none;font-size:14px;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;border-top:1px solid var(--line);font-size:15px}
+.row strong{font-variant-numeric:tabular-nums}
+.row button{border:0;background:none;color:var(--muted);width:44px;height:44px;margin-right:-12px;font-size:21px}
+.note{background:var(--soft);border-color:transparent}.note p{color:inherit}
+nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav div{max-width:560px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{border:0;background:none;min-height:64px;font-size:12px;font-weight:600;color:var(--muted);display:grid;place-items:center;align-content:center;gap:3px}
+nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=page]{color:var(--accent)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(82px + env(safe-area-inset-bottom));max-width:528px;margin:auto;background:var(--text);color:var(--bg);border-radius:13px;padding:13px 16px;font-size:14.5px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="view"></main>
+<nav><div id="nav"></div></nav>
+<div id="toast" role="status"></div>
+<input id="file" type="file" hidden />
+<script>
+'use strict';
+const TXT = {
+  hr: { app: 'Moje tijelo', tabs: ['Pregled', 'Opsezi', 'Upis', 'Više'], weight: 'Težina', fat: 'Mast', muscle: 'Mišići', last: 'Zadnje mjerenje',
+    hello: 'Dobro došla!', helloP: 'Uvezi mjerenja iz aplikacije RENPHO ili upiši težinu sama. Sve ostaje samo na ovom mobitelu.', imp: 'Uvezi s vage (CSV)', manual: 'Upiši težinu',
+    parts: { waist: 'Struk', hips: 'Bokovi', chest: 'Prsa', thigh: 'Bedro', arm: 'Nadlaktica' }, mTitle: 'Opsezi', mP: 'Mjeri otprilike jednom mjesečno, uvijek na istom mjestu.', date: 'Datum', size: 'Opseg (cm)', save: 'Spremi', since: 'Od prvog mjerenja', none: 'Još nema mjerenja.',
+    addTitle: 'Novo mjerenje', addP: 'Mast i mišići nisu obavezni.', kg: 'Težina (kg)', fatP: 'Mast (%)', musKg: 'Mišići (kg)', recent: 'Zadnja mjerenja', del: 'Obriši', delQ: 'Obrisati ovo mjerenje?',
+    scale: 'Podaci s vage', scaleP: 'U RENPHO-u izvezi CSV i u popisu za dijeljenje dodirni „Moje tijelo“. Ili ovdje odaberi spremljenu datoteku.', install: 'Instaliraj aplikaciju', installP: 'Tada se pojavi među aplikacijama i u popisu za dijeljenje.',
+    newScale: 'Nova vaga', newP: 'Ako si promijenila vagu, upiši prvi dan. Mast i mišići tada se računaju samo od nove vage.', clear: 'Ukloni datum', jump: 'Jesi li promijenila vagu?', jumpP: d => `Mast i mišići su ${d} naglo skočili. To je često razlika između vaga, a ne promjena tijela.`, yes: 'Da, nova vaga', no: 'Ne',
+    lang: 'Jezik', backup: 'Sigurnosna kopija', backupP: 'Podaci su samo na ovom mobitelu. Povremeno spremi kopiju.', exp: 'Spremi kopiju', res: 'Vrati kopiju', wipe: 'Obriši sve podatke', wipeQ: 'Obrisati sva mjerenja na ovom mobitelu? Ne može se poništiti.',
+    ok: 'Spremljeno', gone: 'Obrisano', added: n => `Vaga uvezena. Novih mjerenja: ${n}`, same: 'Vaga uvezena. Nema novih mjerenja.', back: 'Kopija vraćena', bad: 'Ovo nije datoteka s vage ni kopija iz ove aplikacije.', lost: 'Datoteka nije stigla. Pokušaj ponovno.', badW: 'Upiši težinu između 20 i 300 kg.', badV: 'Provjeri mast i mišiće.', badC: 'Upiši opseg između 10 i 250 cm.', badD: 'Odaberi datum koji nije u budućnosti.', fail: 'Spremanje nije uspjelo.' },
+  de: { app: 'Mein Körper', tabs: ['Übersicht', 'Umfänge', 'Eintragen', 'Mehr'], weight: 'Gewicht', fat: 'Fett', muscle: 'Muskeln', last: 'Letzte Messung',
+    hello: 'Willkommen!', helloP: 'Importiere Messungen aus der RENPHO-App oder trage dein Gewicht selbst ein. Alles bleibt nur auf diesem Handy.', imp: 'Von der Waage importieren (CSV)', manual: 'Gewicht eintragen',
+    parts: { waist: 'Taille', hips: 'Hüfte', chest: 'Brust', thigh: 'Oberschenkel', arm: 'Oberarm' }, mTitle: 'Umfänge', mP: 'Miss etwa einmal im Monat, immer an derselben Stelle.', date: 'Datum', size: 'Umfang (cm)', save: 'Speichern', since: 'Seit der ersten Messung', none: 'Noch keine Messungen.',
+    addTitle: 'Neue Messung', addP: 'Fett und Muskeln sind optional.', kg: 'Gewicht (kg)', fatP: 'Fett (%)', musKg: 'Muskeln (kg)', recent: 'Letzte Messungen', del: 'Löschen', delQ: 'Diese Messung löschen?',
+    scale: 'Daten von der Waage', scaleP: 'Exportiere in RENPHO die CSV und tippe im Teilen-Menü auf „Moje tijelo“. Oder wähle hier eine gespeicherte Datei.', install: 'App installieren', installP: 'Dann erscheint sie bei deinen Apps und im Teilen-Menü.',
+    newScale: 'Neue Waage', newP: 'Falls du die Waage gewechselt hast, trage den ersten Tag ein. Fett und Muskeln zählen dann erst ab der neuen Waage.', clear: 'Datum entfernen', jump: 'Hast du die Waage gewechselt?', jumpP: d => `Fett und Muskeln sind am ${d} plötzlich gesprungen. Das liegt oft an der Waage, nicht am Körper.`, yes: 'Ja, neue Waage', no: 'Nein',
+    lang: 'Sprache', backup: 'Datensicherung', backupP: 'Die Daten sind nur auf diesem Handy. Speichere ab und zu eine Kopie.', exp: 'Kopie speichern', res: 'Kopie wiederherstellen', wipe: 'Alle Daten löschen', wipeQ: 'Alle Messungen auf diesem Handy löschen? Das lässt sich nicht rückgängig machen.',
+    ok: 'Gespeichert', gone: 'Gelöscht', added: n => `Waage importiert. Neue Messungen: ${n}`, same: 'Waage importiert. Keine neuen Messungen.', back: 'Kopie wiederhergestellt', bad: 'Das ist weder eine Datei der Waage noch eine Kopie aus dieser App.', lost: 'Die Datei ist nicht angekommen. Bitte noch einmal versuchen.', badW: 'Gib ein Gewicht zwischen 20 und 300 kg ein.', badV: 'Prüfe Fett und Muskeln.', badC: 'Gib einen Umfang zwischen 10 und 250 cm ein.', badD: 'Wähle ein Datum, das nicht in der Zukunft liegt.', fail: 'Speichern fehlgeschlagen.' },
+  en: { app: 'My body', tabs: ['Overview', 'Measurements', 'Add', 'More'], weight: 'Weight', fat: 'Fat', muscle: 'Muscle', last: 'Latest entry',
+    hello: 'Welcome!', helloP: 'Import entries from the RENPHO app or add your weight yourself. Everything stays on this phone.', imp: 'Import from scale (CSV)', manual: 'Add weight',
+    parts: { waist: 'Waist', hips: 'Hips', chest: 'Chest', thigh: 'Thigh', arm: 'Upper arm' }, mTitle: 'Measurements', mP: 'Measure about once a month, always at the same spot.', date: 'Date', size: 'Size (cm)', save: 'Save', since: 'Since first entry', none: 'No entries yet.',
+    addTitle: 'New entry', addP: 'Fat and muscle are optional.', kg: 'Weight (kg)', fatP: 'Fat (%)', musKg: 'Muscle (kg)', recent: 'Recent entries', del: 'Delete', delQ: 'Delete this entry?',
+    scale: 'Scale data', scaleP: 'Export the CSV in RENPHO and tap “Moje tijelo” in the share menu. Or pick a saved file here.', install: 'Install app', installP: 'It then shows up among your apps and in the share menu.',
+    newScale: 'New scale', newP: 'If you changed scales, enter the first day. Fat and muscle then count only from the new scale.', clear: 'Remove date', jump: 'Did you change scales?', jumpP: d => `Fat and muscle jumped suddenly on ${d}. That is often the scale, not your body.`, yes: 'Yes, new scale', no: 'No',
+    lang: 'Language', backup: 'Backup', backupP: 'Your data is only on this phone. Save a copy now and then.', exp: 'Save a copy', res: 'Restore a copy', wipe: 'Delete all data', wipeQ: 'Delete all entries on this phone? This cannot be undone.',
+    ok: 'Saved', gone: 'Deleted', added: n => `Scale imported. New entries: ${n}`, same: 'Scale imported. No new entries.', back: 'Copy restored', bad: 'This is not a scale file or a copy from this app.', lost: 'The file did not arrive. Please try again.', badW: 'Enter a weight between 20 and 300 kg.', badV: 'Check fat and muscle.', badC: 'Enter a size between 10 and 250 cm.', badD: 'Pick a date that is not in the future.', fail: 'Could not save.' }
+};
+const LOC = { hr: 'hr-HR', de: 'de-AT', en: 'en-GB' }, KEY = 'moje_tijelo_v1', APP = 'moje-tijelo';
+const empty = () => ({ app: APP, lang: 'hr', logs: [], sizes: [], newScale: null, noJump: [] });
+let S = empty(), tab = 0, part = 'waist', prompt_ = null;
+const chart = { period: 1, offset: 0, metric: 'weight' }, chart2 = { period: 5, offset: 0 };
+try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.app === APP) S = { ...S, ...x }; } catch (e) {}
+const t = () => TXT[S.lang] || TXT.hr, $ = id => document.getElementById(id), view = $('view');
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { toast(t().fail); return false; } };
+let tt; const toast = m => { $('toast').textContent = m; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 3500); };
+const num = (v, d = 1) => Number(v).toLocaleString(LOC[S.lang], { minimumFractionDigits: d, maximumFractionDigits: d });
+const day = d => new Date(d + 'T12:00:00').toLocaleDateString(LOC[S.lang], { day: 'numeric', month: 'short', year: 'numeric' });
+const today = () => { const n = new Date(); return new Date(n - n.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const isDate = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d));
+const parseN = v => { let s = String(v ?? '').replace(/[\s%]/g, ''); if (!s || /^-+$/.test(s)) return null; if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, ''); const n = Number(s.replace(',', '.')); return Number.isFinite(n) ? n : null; };
+
+// Prvo mjerenje u danu vrijedi za taj dan
+const daily = () => { const m = new Map(); S.logs.forEach(l => { const o = m.get(l.d); if (!o || l.h < o.h) m.set(l.d, l); }); return [...m.values()].sort((a, b) => a.d < b.d ? -1 : 1); };
+const addLogs = list => { const m = new Map(S.logs.map(l => [l.d + l.h, l])), n = m.size; list.forEach(l => m.set(l.d + l.h, l)); S.logs = [...m.values()].sort((a, b) => a.d + a.h < b.d + b.h ? -1 : 1); return m.size - n; };
+const findJump = () => {
+  if (S.newScale) return null;
+  const a = daily().filter(l => l.f && l.m);
+  for (let i = a.length - 1; i > 0; i--) if (Math.abs(a[i].f - a[i - 1].f) >= 2.5 && Math.abs(a[i].m - a[i - 1].m) >= 1.5 && Math.abs(a[i].w - a[i - 1].w) < 2.5 && (Date.parse(a[i].d) - Date.parse(a[i - 1].d)) < 15 * 864e5 && !S.noJump.includes(a[i].d)) return a[i].d;
+  return null;
+};
+
+function parseCSV(text) {
+  const rows = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+  if (rows.length < 2) return null;
+  const sep = [';', '\t', ','].sort((a, b) => rows[0].split(b).length - rows[0].split(a).length)[0];
+  const cut = l => { const o = []; let c = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === sep && !q) { o.push(c); c = ''; } else c += ch; } o.push(c); return o; };
+  const H = cut(rows[0]).map(h => h.trim().toLowerCase());
+  const col = (...n) => { for (const x of n) { const i = H.findIndex(h => h.startsWith(x)); if (i >= 0) return i; } return -1; };
+  const iD = col('datum', 'date', 'time of measurement', 'messzeit'), iH = col('zeitraum', 'uhrzeit', 'zeit', 'time'), iW = col('gewicht', 'weight', 'težina');
+  const iF = col('körperfettanteil', 'körperfett(%)', 'körperfett (%)', 'body fat(%)', 'body fat (%)', 'body fat'), iM = col('muskelmasse', 'muscle mass');
+  if (iD < 0 || iW < 0) return null;
+  const f = i => i >= 0 && /lb/.test(H[i]) ? 0.45359237 : 1, r = v => Math.round(v * 100) / 100, out = [];
+  rows.slice(1).forEach(l => {
+    const c = cut(l), s = (c[iD] || '').trim();
+    let m = s.match(/^(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})/), d = m ? [m[1], m[2], m[3]] : null;
+    if (!d && (m = s.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/))) d = [m[3], m[2], m[1]];
+    const w = parseN(c[iW]);
+    if (!d || !w) return;
+    const iso = d[0] + '-' + d[1].padStart(2, '0') + '-' + d[2].padStart(2, '0');
+    if (!isDate(iso)) return;
+    const hm = ((iH >= 0 && iH !== iD ? c[iH] : s.slice(m[0].length)) || '').match(/(\d{1,2}):(\d\d)/);
+    const fat = iF >= 0 ? parseN(c[iF]) : null, mus = iM >= 0 ? parseN(c[iM]) : null;
+    out.push({ d: iso, h: hm ? hm[1].padStart(2, '0') + ':' + hm[2] : '00:00', w: r(w * f(iW)), f: fat || null, m: mus ? r(mus * f(iM)) : null });
+  });
+  return out.length ? out : null;
+}
+// Uvozi samo provjerene vrijednosti, jer se prikazuju na stranici
+function restore(j) {
+  if (!j || j.app !== APP || !Array.isArray(j.logs)) return false;
+  const n = v => { const x = Number(v); return v !== null && v !== '' && Number.isFinite(x) && x > 0 ? x : null; };
+  addLogs(j.logs.filter(l => l && isDate(l.d) && n(l.w)).map(l => ({ d: l.d, h: /^\d\d:\d\d$/.test(l.h) ? l.h : '00:00', w: n(l.w), f: n(l.f), m: n(l.m) })));
+  (j.sizes || []).filter(x => x && isDate(x.d) && TXT.hr.parts[x.p] && n(x.c)).forEach(x => putSize({ d: x.d, p: x.p, c: n(x.c) }));
+  if (isDate(j.newScale)) S.newScale = j.newScale;
+  return true;
+}
+const putSize = x => { S.sizes = S.sizes.filter(y => !(y.d === x.d && y.p === x.p)).concat(x).sort((a, b) => a.d < b.d ? -1 : 1); };
+function importText(text) {
+  let j = null; try { j = JSON.parse(text.replace(/^\uFEFF/, '')); } catch (e) {}
+  if (j) { if (!restore(j)) return toast(t().bad); if (store()) toast(t().back); }
+  else { const list = parseCSV(text); if (!list) return toast(t().bad); const n = addLogs(list); if (store()) toast(n ? t().added(n) : t().same); }
+  tab = 0; render();
+}
+
+const ICON = ['<path d="M4 19V5M4 19h16M8 14l4-4 3 3 5-6"/>', '<path d="M3 8h18v8H3zM7 8v3M11 8v4M15 8v3M19 8v4"/>', '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'];
+const val = v => (v ? num(v) : '–');
+function overview() {
+  const a = daily(), T = t();
+  if (!a.length) return `<h1>${T.hello}</h1><div class="card"><p>${T.helloP}</p><div class="stack"><button class="btn" data-a="pick">${T.imp}</button><button class="btn two" data-tab="2">${T.manual}</button></div></div>`;
+  const l = a[a.length - 1], f = a.filter(x => x.f).pop(), m = a.filter(x => x.m).pop(), j = findJump();
+  return `<h1>${T.app}</h1>
+    <div class="now"><div><span>${day(l.d)}</span><strong>${num(l.w)}<small> kg</small></strong></div><div><span>${T.fat}</span><strong>${val(f && f.f)}<small> %</small></strong></div><div><span>${T.muscle}</span><strong>${val(m && m.m)}<small> kg</small></strong></div></div>
+    ${j ? `<div class="card note"><h2>${T.jump}</h2><p>${T.jumpP(day(j))}</p><div class="form"><button class="btn" data-a="jumpYes" data-d="${j}">${T.yes}</button><button class="btn two" data-a="jumpNo" data-d="${j}">${T.no}</button></div></div>` : ''}
+    <div class="card"><div id="c1"></div></div>`;
+}
+function sizes() {
+  const T = t(), a = S.sizes.filter(x => x.p === part), df = a.length > 1 ? a[a.length - 1].c - a[0].c : null;
+  return `<h1>${T.mTitle}</h1>
+    <div class="chips" style="margin-top:0">${Object.entries(T.parts).map(([k, v]) => `<button data-part="${k}" aria-pressed="${k === part}">${v}</button>`).join('')}</div>
+    <div class="card"><p>${T.mP}</p><form class="form" data-f="size"><label>${T.date}<input name="d" type="date" max="${today()}" value="${today()}" required /></label><label>${T.size}<input name="c" inputmode="decimal" autocomplete="off" required /></label><button class="btn full">${T.save}</button></form></div>
+    ${a.length > 1 ? '<div class="card"><div id="c2"></div></div>' : ''}
+    <div class="card"><h2>${T.parts[part]}</h2>${df !== null ? `<div class="row" style="border:0"><span>${T.since}</span><strong>${df > 0 ? '+' : ''}${num(df)} cm</strong></div>` : ''}
+    ${a.length ? a.slice(-12).reverse().map(x => `<div class="row"><span>${day(x.d)}</span><strong style="margin-left:auto">${num(x.c)} cm</strong><button data-a="delSize" data-d="${x.d}" aria-label="${T.del}">×</button></div>`).join('') : `<p style="margin:0">${T.none}</p>`}</div>`;
+}
+function add() {
+  const T = t(), a = S.logs.slice(-10).reverse();
+  return `<h1>${T.addTitle}</h1><div class="card"><p>${T.addP}</p><form class="form" data-f="log"><label>${T.date}<input name="d" type="date" max="${today()}" value="${today()}" required /></label><label>${T.kg}<input name="w" inputmode="decimal" autocomplete="off" required /></label><label>${T.fatP}<input name="f" inputmode="decimal" autocomplete="off" /></label><label>${T.musKg}<input name="m" inputmode="decimal" autocomplete="off" /></label><button class="btn full">${T.save}</button></form></div>
+    <div class="card"><h2>${T.recent}</h2>${a.length ? a.map(l => `<div class="row"><span>${day(l.d)}</span><strong style="margin-left:auto">${num(l.w)} kg</strong><button data-a="delLog" data-d="${l.d + l.h}" aria-label="${T.del}">×</button></div>`).join('') : `<p style="margin:0">${T.none}</p>`}</div>`;
+}
+function more() {
+  const T = t();
+  return `<h1>${T.tabs[3]}</h1>
+    ${prompt_ ? `<div class="card note"><h2>${T.install}</h2><p>${T.installP}</p><button class="btn" data-a="install">${T.install}</button></div>` : ''}
+    <div class="card"><h2>${T.scale}</h2><p>${T.scaleP}</p><button class="btn" data-a="pick">${T.imp}</button></div>
+    <div class="card"><h2>${T.lang}</h2><div class="chips" style="margin-bottom:0">${[['hr', 'Hrvatski'], ['de', 'Deutsch'], ['en', 'English']].map(([k, v]) => `<button data-lang="${k}" aria-pressed="${k === S.lang}">${v}</button>`).join('')}</div></div>
+    <div class="card"><h2>${T.newScale}</h2><p>${T.newP}</p><div class="form"><label class="full">${T.date}<input id="ns" type="date" max="${today()}" value="${S.newScale || ''}" /></label>${S.newScale ? `<button class="btn two full" data-a="nsClear">${T.clear}</button>` : ''}</div></div>
+    <div class="card"><h2>${T.backup}</h2><p>${T.backupP}</p><div class="stack"><button class="btn two" data-a="export">${T.exp}</button><button class="btn two" data-a="pick">${T.res}</button><button class="btn bad" data-a="wipe">${T.wipe}</button></div></div>`;
+}
+function render() {
+  const T = t(); document.documentElement.lang = S.lang; document.title = T.app;
+  $('nav').innerHTML = T.tabs.map((n, i) => `<button data-tab="${i}" ${i === tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[i]}</svg>${n}</button>`).join('');
+  view.innerHTML = [overview, sizes, add, more][tab]();
+  if ($('c1')) { const a = daily(), p = k => a.filter(l => l[k]).map(l => ({ d: l.d, v: l[k] }));
+    BodyChart($('c1'), { lang: S.lang, state: chart, metrics: [{ key: 'weight', label: T.weight, unit: 'kg', dec: 1, points: p('w') }, { key: 'fat', label: T.fat, unit: '%', dec: 1, points: p('f'), breakAt: S.newScale }, { key: 'muscle', label: T.muscle, unit: 'kg', dec: 1, points: p('m'), breakAt: S.newScale }] }); }
+  if ($('c2')) BodyChart($('c2'), { lang: S.lang, state: chart2, metrics: [{ key: part, label: T.parts[part], unit: 'cm', dec: 1, raw: true, points: S.sizes.filter(x => x.p === part).map(x => ({ d: x.d, v: x.c })) }] });
+}
+const ACT = {
+  pick: () => $('file').click(),
+  jumpYes: d => { S.newScale = d; store(); render(); }, jumpNo: d => { S.noJump.push(d); store(); render(); },
+  nsClear: () => { S.newScale = null; store(); render(); },
+  delSize: d => { if (confirm(t().delQ)) { S.sizes = S.sizes.filter(x => !(x.d === d && x.p === part)); store(); render(); toast(t().gone); } },
+  delLog: k => { if (confirm(t().delQ)) { S.logs = S.logs.filter(l => l.d + l.h !== k); store(); render(); toast(t().gone); } },
+  export: () => { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.href = u; a.download = `moje-tijelo-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000); },
+  wipe: () => { if (confirm(t().wipeQ)) { S = { ...empty(), lang: S.lang }; store(); tab = 0; render(); toast(t().gone); } },
+  install: async () => { const p = prompt_; prompt_ = null; if (p) await p.prompt(); render(); }
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.tab) { tab = Number(d.tab); render(); scrollTo(0, 0); }
+  else if (d.part) { part = d.part; render(); }
+  else if (d.lang) { S.lang = d.lang; store(); render(); }
+  else if (d.a) ACT[d.a](d.d);
+});
+document.addEventListener('submit', e => {
+  e.preventDefault(); const f = e.target, g = n => f.elements[n].value, d = g('d');
+  if (!isDate(d) || d > today()) return toast(t().badD);
+  if (f.dataset.f === 'size') { const c = parseN(g('c')); if (!(c >= 10 && c <= 250)) return toast(t().badC); putSize({ d, p: part, c }); }
+  else {
+    const w = parseN(g('w')), fat = parseN(g('f')), m = parseN(g('m'));
+    if (!(w >= 20 && w <= 300)) return toast(t().badW);
+    if ((g('f') && !(fat > 1 && fat < 80)) || (g('m') && !(m > 5 && m < w))) return toast(t().badV);
+    const n = new Date(), h = d === today() ? String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0') : '00:00';
+    addLogs([{ d, h, w, f: fat, m }]);
+  }
+  if (store()) toast(t().ok); render();
+});
+document.addEventListener('change', async e => {
+  if (e.target.id === 'ns' && isDate(e.target.value)) { S.newScale = e.target.value; store(); render(); toast(t().ok); }
+  if (e.target.id === 'file' && e.target.files[0]) { const x = await e.target.files[0].text(); e.target.value = ''; importText(x); }
+});
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt_ = e; if (tab === 3) render(); });
+render();
+(async () => {
+  const s = new URLSearchParams(location.search).get('shared'); if (!s) return;
+  history.replaceState(null, '', location.pathname);
+  try { const c = await caches.open('tijelo-shared'), r = await c.match('./shared-file'); if (s !== '1' || !r) return toast(t().lost); const x = await r.text(); await c.delete('./shared-file'); importText(x); } catch (e) { toast(t().lost); }
+})();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>

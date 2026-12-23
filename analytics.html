@@ -11,6 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
   <script src="./i18n.js" data-page="analytics"></script>
+  <script src="./body-chart.js"></script>
   <link rel="apple-touch-icon" href="./icon.svg" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" crossorigin="anonymous"></script>
   <style>
@@ -260,7 +261,7 @@
     <header class="topbar">
       <div class="row-between">
         <div>
-          <h1 class="brand-title">RP Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v1.8</span></h1>
+          <h1 class="brand-title">RP Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v1.9</span></h1>
           <div class="brand-sub" id="status-line">Lokalna baza (IndexedDB) • Privatno u pregledniku</div>
         </div>
         <div class="row-center">
@@ -930,7 +931,7 @@
     function deltaSinceScale(key, unit) {
       const d = appState.scaleChangeDate;
       if (!d) return '';
-      const v = filterByRange(getDailyBodyWeight()).filter(b => b.date >= d && b[key]);
+      const v = getDailyBodyWeight().filter(b => b.date >= d && b[key]);
       if (v.length < 2) return '';
       const x = v[v.length - 1][key] - v[0][key];
       return `${x > 0 ? '+' : ''}${fmtNum(x, 1)}${unit} na novoj vagi`;
@@ -1568,8 +1569,14 @@
       });
     }
 
+    function fitnessInPeriod() {
+      const n = BODY_DAYS[bodyChartState.period];
+      const from = n ? new Date(Date.now() - n * 86400000).toISOString().slice(0, 10) : '';
+      return appState.fitnessLogs.filter(f => f.date >= from);
+    }
+
     function renderFitness() {
-      const f = filterByRange(appState.fitnessLogs);
+      const f = fitnessInPeriod();
       if (!f.length) return '';
       const avg = k => { const v = f.map(x => x[k]).filter(x => x !== null && x !== undefined && !isNaN(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
       const box = (l, v) => `<div class="kpi-box"><div class="kpi-label">${l}</div><div class="kpi-val" style="font-size:17px;">${v}</div></div>`;
@@ -1587,7 +1594,7 @@
 
     function drawFitnessChart() {
       const ctx = document.getElementById('chart-fitness');
-      const f = filterByRange(appState.fitnessLogs);
+      const f = fitnessInPeriod();
       if (!ctx || !f.length) return;
       charts.fit = new Chart(ctx, {
         data: {
@@ -1610,7 +1617,7 @@
     }
 
     function renderBody() {
-      const bodyDaily = filterByRange(getDailyBodyWeight());
+      const bodyDaily = getDailyBodyWeight();
       if (!bodyDaily.length) {
         return renderMeasures() + renderFitness() + `
           <div class="card" style="text-align:center;padding:24px;">
@@ -1622,7 +1629,8 @@
         `;
       }
       const latest = bodyDaily[bodyDaily.length - 1];
-      const first = bodyDaily[0];
+      const from30 = new Date(Date.parse(latest.date) - 30 * 86400000).toISOString().slice(0, 10);
+      const first = bodyDaily.find(b => b.date >= from30);
       const diff = latest.weight - first.weight;
 
       return `
@@ -1630,7 +1638,7 @@
           <div class="kpi-box">
             <div class="kpi-label">Zadnja težina</div>
             <div class="kpi-val">${fmtNum(latest.weight, 2)}</div>
-            <div class="kpi-delta ${diff <= 0 ? 'pos' : 'warn'}">${diff > 0 ? '+' : ''}${fmtNum(diff, 2)} kg</div>
+            <div class="kpi-delta ${diff <= 0 ? 'pos' : 'warn'}">${diff > 0 ? '+' : ''}${fmtNum(diff, 1)} kg u 30 dana</div>
           </div>
           <div class="kpi-box">
             <div class="kpi-label">TJ. mast %</div>
@@ -1664,74 +1672,27 @@
           `;
         })()}
         <div class="card">
-          <div class="card-title">Težina i 7-dnevni trend (RENPHO)</div>
-          <div class="card-sub">Dnevno jutarnje mjerenje (točkice) i glatki 7d prosjek</div>
-          <div class="chart-wrap tall"><canvas id="chart-body-weight"></canvas></div>
-        </div>
-        <div class="card">
-          <div class="card-title">Tjelesna kompozicija (% masti vs. mišići kg)</div>
-          <div class="chart-wrap"><canvas id="chart-body-comp"></canvas></div>
+          <div class="card-title" style="margin-bottom:10px;">Težina i sastav tijela</div>
+          <div id="body-chart"></div>
         </div>
       `;
     }
 
+    const bodyChartState = { period: 1, offset: 0, metric: 'weight' };
+    const BODY_DAYS = [7, 30, 91, 182, 365, 0];
     function drawBodyCharts() {
-      const c1 = document.getElementById('chart-body-weight');
-      const bodyDaily = filterByRange(getDailyBodyWeight());
-      if (c1 && bodyDaily.length) {
-        const ws = bodyDaily.map(b => b.weight);
-        const ma = movingAvg(ws, 7);
-        charts.bw = new Chart(c1, {
-          type: 'line',
-          data: {
-            labels: bodyDaily.map(b => b.date.slice(2)),
-            datasets: [
-              { label: '7d prosjek', data: ma, borderColor: '#3b82f6', borderWidth: 2.5, pointRadius: 0, tension: 0.25 },
-              { label: 'Dnevno', data: ws, borderColor: 'rgba(255,255,255,0.28)', borderWidth: 1, pointRadius: 2, showLine: false }
-            ]
-          },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { labels: { color: '#d4d4d8', boxWidth: 12, font: { size: 11 } } } },
-            scales: {
-              x: { ticks: { color: '#71717a', maxTicksLimit: 7, font: { size: 10 } }, grid: { display: false } },
-              y: { ticks: { color: '#93c5fd', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.06)' } }
-            }
-          }
-        });
-      }
-
-      const c2 = document.getElementById('chart-body-comp');
-      if (c2 && bodyDaily.length) {
-        charts.bc = new Chart(c2, {
-          type: 'line',
-          data: {
-            labels: bodyDaily.map(b => b.date.slice(2)),
-            datasets: (() => {
-              const d = appState.scaleChangeDate;
-              const split = d && bodyDaily.some(b => b.date < d) && bodyDaily.some(b => b.date >= d);
-              const line = (label, k, color, axis) => {
-                const base = { borderColor: color, pointRadius: 0, yAxisID: axis };
-                if (!split) return [{ ...base, label, data: bodyDaily.map(b => b[k]) }];
-                return [
-                  { ...base, label: label + ' (stara vaga)', data: bodyDaily.map(b => b.date < d ? b[k] : null), borderColor: color + '80', borderDash: [4, 4] },
-                  { ...base, label, data: bodyDaily.map(b => b.date >= d ? b[k] : null), pointRadius: 1.5 }
-                ];
-              };
-              return [...line('Mast %', 'bodyFatPct', '#f59e0b', 'y'), ...line('Mišići kg', 'muscleKg', '#10b981', 'y1')];
-            })()
-          },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { labels: { color: '#d4d4d8', boxWidth: 12, font: { size: 11 } } } },
-            scales: {
-              x: { ticks: { color: '#71717a', maxTicksLimit: 7, font: { size: 10 } }, grid: { display: false } },
-              y: { position: 'left', ticks: { color: '#fde68a', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.06)' } },
-              y1: { position: 'right', ticks: { color: '#6ee7b7', font: { size: 10 } }, grid: { display: false } }
-            }
-          }
-        });
-      }
+      const daily = getDailyBodyWeight();
+      const pts = k => daily.filter(b => b[k]).map(b => ({ d: b.date, v: b[k] }));
+      const br = appState.scaleChangeDate || null;
+      BodyChart(document.getElementById('body-chart'), {
+        lang: I18N.lang, state: bodyChartState,
+        metrics: [
+          { key: 'weight', label: I18N.tr('Težina'), unit: 'kg', dec: 1, points: pts('weight') },
+          { key: 'fat', label: I18N.tr('Mast'), unit: '%', dec: 1, points: pts('bodyFatPct'), breakAt: br },
+          { key: 'muscle', label: I18N.tr('Mišići'), unit: 'kg', dec: 1, points: pts('muscleKg'), breakAt: br }
+        ],
+        onChange: () => { if (appState.fitnessLogs.length) render(); }
+      });
     }
 
     function renderInsights() {
@@ -1902,6 +1863,7 @@
     function render() {
       destroyCharts();
       const view = document.getElementById('view');
+      document.querySelector('[data-range]').parentElement.classList.toggle('hidden', currentTab === 'body');
       const status = document.getElementById('status-line');
       status.textContent = `${appState.workouts.length} treninga • ${appState.bodyLogs.length} mjerenja vage • ${trackerCount ? 'spojeno s trackerom' : 'lokalno'}`;
 
@@ -1909,7 +1871,7 @@
       else if (currentTab === 'mesos') { view.innerHTML = renderMesos(); drawMesosCharts(); }
       else if (currentTab === 'exercises') { view.innerHTML = renderExercises(); drawExerciseChart(); }
       else if (currentTab === 'muscles') { view.innerHTML = renderMuscles(); drawMuscleCharts(); }
-      else if (currentTab === 'body') { view.innerHTML = renderBody() + (filterByRange(getDailyBodyWeight()).length ? renderMeasures() + renderFitness() : ''); drawBodyCharts(); drawFitnessChart(); }
+      else if (currentTab === 'body') { view.innerHTML = renderBody() + (appState.bodyLogs.length ? renderMeasures() + renderFitness() : ''); drawBodyCharts(); drawFitnessChart(); }
       else if (currentTab === 'insights') { view.innerHTML = renderInsights(); }
       else if (currentTab === 'data') { view.innerHTML = renderDataHub(); }
     }
