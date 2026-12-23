@@ -260,7 +260,7 @@
     <header class="topbar">
       <div class="row-between">
         <div>
-          <h1 class="brand-title">RP Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v1.7</span></h1>
+          <h1 class="brand-title">RP Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v1.8</span></h1>
           <div class="brand-sub" id="status-line">Lokalna baza (IndexedDB) • Privatno u pregledniku</div>
         </div>
         <div class="row-center">
@@ -685,6 +685,33 @@
       return rows.length;
     }
 
+    // Datoteka stigla preko izbornika za dijeljenje na mobitelu
+    async function importSharedFile() {
+      const state = new URLSearchParams(location.search).get('shared');
+      if (!state) return;
+      history.replaceState(null, '', location.pathname);
+      try {
+        const cache = await caches.open('rp-shared-file');
+        const res = await cache.match('./shared-file');
+        if (state !== '1' || !res) { showToast('Datoteka nije stigla. Pokušaj ponovno.'); return; }
+        const name = decodeURIComponent(res.headers.get('x-name') || '');
+        const text = await res.text();
+        await cache.delete('./shared-file');
+        const isJson = /^\s*[\[{]/.test(text.replace(/^\uFEFF/, ''));
+        const j = isJson ? JSON.parse(text.replace(/^\uFEFF/, '')) : null;
+        const kind = isJson ? (j.workouts || j.history ? 'workout' : 'fitness') : /gewicht|weight/i.test(text.split(/\r?\n/)[0]) ? 'body' : 'fitness';
+        const before = appState.bodyLogs.length;
+        switchTab(kind === 'workout' ? 'overview' : 'body');
+        const ok = await handleFileUpload(kind, { files: [new File([text], name || (isJson ? 'a.json' : 'a.csv'))], value: '' });
+        if (ok && kind === 'body') {
+          const n = appState.bodyLogs.length - before;
+          showToast(n ? `Vaga uvezena. Novih mjerenja: ${n}` : 'Vaga uvezena. Nema novih mjerenja.');
+        }
+      } catch (e) {
+        showToast('Greška: ' + e.message);
+      }
+    }
+
     async function handleFileUpload(kind, input) {
       const file = input.files && input.files[0];
       if (!file) return;
@@ -724,6 +751,7 @@
         }
         await dbSet(STATE_KEY, appState);
         render();
+        return true;
       } catch (err) {
         showToast('Greška: ' + err.message);
       } finally {
@@ -1820,7 +1848,7 @@
                 <strong style="font-size:13.5px;">2. RENPHO Smart Vaga (.csv)</strong>
                 <span class="badge badge-up">${appState.bodyLogs.length} mjerenja</span>
               </div>
-              <div class="card-sub" style="margin:0;">Automatski čita Datum, Gewicht, Körperfettanteil, Muskelmasse, Wasser, Viszeralfett i BMR.</div>
+              <div class="card-sub" style="margin:0;">Najlakše: u RENPHO aplikaciji izvezi CSV i u popisu za dijeljenje dodirni Hypertrophy. Aplikacija mora biti instalirana.</div>
               <input type="file" accept=".csv" onchange="handleFileUpload('body', this)" style="font-size:12px;" />
             </div>
 
@@ -1892,8 +1920,17 @@
       applyPrefs();
       syncFromTracker();
       render();
+      await importSharedFile();
     })();
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncFromTracker(); render(); } });
+    // Osvježi samo ako su se treninzi promijenili, da se ne izgubi ono što upravo upisuješ
+    let trackerSeen = localStorage.getItem(TRACKER_KEY);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      const now = localStorage.getItem(TRACKER_KEY);
+      if (now === trackerSeen) return;
+      trackerSeen = now;
+      syncFromTracker(); render();
+    });
   </script>
 </body>
 </html>

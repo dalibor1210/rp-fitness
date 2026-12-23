@@ -700,7 +700,6 @@
 ["Lokalna baza (IndexedDB)", "Local storage", "Lokaler Speicher"],
 ["Privatno u pregledniku", "Private in your browser", "Privat im Browser"],
 ["2. RENPHO Smart Vaga (.csv)", "2. RENPHO smart scale (.csv)", "2. RENPHO-Waage (.csv)"],
-["Automatski čita Datum, Gewicht, Körperfettanteil, Muskelmasse, Wasser, Viszeralfett i BMR.", "Reads date, weight, body fat, muscle mass, water, visceral fat and BMR automatically.", "Liest Datum, Gewicht, Körperfett, Muskelmasse, Wasser, Viszeralfett und Grundumsatz automatisch."],
 ["3. Fitness aplikacija (.csv / .json)", "3. Fitness app (.csv / .json)", "3. Fitness-App (.csv / .json)"],
 ["Opcionalno: koraci, san, aktivne kalorije", "Optional: steps, sleep, active calories", "Optional: Schritte, Schlaf, aktive Kalorien"],
 ["Čitaju se automatski iz trackera. Uvoz ti ne treba, osim za vraćanje Analytics kopije.", "Read automatically from the tracker. You only need import to restore an Analytics backup.", "Werden automatisch aus dem Tracker gelesen. Import brauchst du nur, um ein Analytics-Backup wiederherzustellen."],
@@ -799,7 +798,11 @@
 ["Obriši mjerenje", "Delete entry", "Messung löschen"],
 ["Obrisati ovo mjerenje?", "Delete this entry?", "Diese Messung löschen?"],
 ["Opseg spremljen", "Measurement saved", "Umfang gespeichert"],
-["Upiši datum i opseg u cm.", "Enter a date and a size in cm.", "Gib Datum und Umfang in cm ein."]
+["Upiši datum i opseg u cm.", "Enter a date and a size in cm.", "Gib Datum und Umfang in cm ein."],
+["Najlakše: u RENPHO aplikaciji izvezi CSV i u popisu za dijeljenje dodirni Hypertrophy. Aplikacija mora biti instalirana.", "Easiest: export the CSV in the RENPHO app and tap Hypertrophy in the share menu. The app must be installed.", "Am einfachsten: CSV in der RENPHO-App exportieren und im Teilen-Menü auf Hypertrophy tippen. Die App muss installiert sein."],
+["Vaga uvezena. Novih mjerenja: {#}", "Scale imported. New entries: {1}", "Waage importiert. Neue Messungen: {1}"],
+["Vaga uvezena. Nema novih mjerenja.", "Scale imported. No new entries.", "Waage importiert. Keine neuen Messungen."],
+["Datoteka nije stigla. Pokušaj ponovno.", "The file did not arrive. Please try again.", "Die Datei ist nicht angekommen. Bitte noch einmal versuchen."]
 ],
 "common": [
 ["Back", "Leđa", "Rücken"],
