@@ -846,6 +846,13 @@
         if (!byDate[b.date]) byDate[b.date] = b;
         else if ((b.time || '99') < (byDate[b.date].time || '99')) byDate[b.date] = b; // morning weigh-in preferred
       });
+      // Dan promjene vage: ako je tog dana mjereno na obje, mast i mišići dolaze s nove, a težina ostaje jutarnja
+      const day = byDate[appState.scaleChangeDate];
+      if (day && day.bodyFatPct) {
+        const fresh = appState.bodyLogs.filter(b => b.date === day.date && (b.time || '') > (day.time || '') && b.bodyFatPct && Math.abs(b.bodyFatPct - day.bodyFatPct) >= 1)
+          .sort((a, b) => (a.time || '').localeCompare(b.time || ''))[0];
+        if (fresh) byDate[day.date] = { ...fresh, weight: day.weight, bmi: day.bmi };
+      }
       return Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date));
     }
 

@@ -100,7 +100,11 @@ const isDate = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && !isN
 const parseN = v => { let s = String(v ?? '').replace(/[\s%]/g, ''); if (!s || /^-+$/.test(s)) return null; if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, ''); const n = Number(s.replace(',', '.')); return Number.isFinite(n) ? n : null; };
 
 // Prvo mjerenje u danu vrijedi za taj dan
-const daily = () => { const m = new Map(); S.logs.forEach(l => { const o = m.get(l.d); if (!o || l.h < o.h) m.set(l.d, l); }); return [...m.values()].sort((a, b) => a.d < b.d ? -1 : 1); };
+const daily = () => { const m = new Map(); S.logs.forEach(l => { const o = m.get(l.d); if (!o || l.h < o.h) m.set(l.d, l); });
+  // Dan promjene vage: mast i mišići s nove vage, težina ostaje jutarnja
+  const o = m.get(S.newScale), n = o && o.f && S.logs.filter(l => l.d === o.d && l.h > o.h && l.f && Math.abs(l.f - o.f) >= 1).sort((a, b) => a.h < b.h ? -1 : 1)[0];
+  if (n) m.set(o.d, { ...n, w: o.w });
+  return [...m.values()].sort((a, b) => a.d < b.d ? -1 : 1); };
 const addLogs = list => { const m = new Map(S.logs.map(l => [l.d + l.h, l])), n = m.size; list.forEach(l => m.set(l.d + l.h, l)); S.logs = [...m.values()].sort((a, b) => a.d + a.h < b.d + b.h ? -1 : 1); return m.size - n; };
 const findJump = () => {
   if (S.newScale) return null;
