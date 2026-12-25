@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="RP Analytics" />
-  <title>RP Analytics • Training & Body Hub</title>
+  <meta name="apple-mobile-web-app-title" content="Hypertrophy Analytics" />
+  <title>Hypertrophy Analytics • Training & Body Hub</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <script src="./i18n.js" data-page="analytics"></script>
+  <script src="./i18n.js?v=48" data-page="analytics"></script>
   <script src="./body-chart.js"></script>
   <link rel="apple-touch-icon" href="./icon.svg" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" crossorigin="anonymous"></script>
@@ -261,7 +261,7 @@
     <header class="topbar">
       <div class="row-between">
         <div>
-          <h1 class="brand-title">RP Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v1.9</span></h1>
+          <h1 class="brand-title">Hypertrophy Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v1.9</span></h1>
           <div class="brand-sub" id="status-line">Lokalna baza (IndexedDB) • Privatno u pregledniku</div>
         </div>
         <div class="row-center">
@@ -766,7 +766,7 @@
           } else {
             count = parseRPBackup(j, j.settings && j.settings.unit === 'lbs' ? 0.45359237 : 1);
             syncFromTracker();
-            showToast(`Uvezeno ${count} treninga iz RP backupa`);
+            showToast(`Uvezeno ${count} treninga iz backupa`);
           }
         } else if (kind === 'body') {
           count = parseRenphoCSV(text);
@@ -843,7 +843,7 @@
       const bodyDaily = getDailyBodyWeight();
       const latestB = bodyDaily.length ? bodyDaily[bodyDaily.length - 1] : null;
       const lines = [
-        'RP ANALYTICS v1.3 - COACH SUMMARY',
+        'HYPERTROPHY ANALYTICS - COACH SUMMARY',
         'Generated: ' + new Date().toISOString(),
         'Workouts: ' + appState.workouts.length + ' | Body logs: ' + bodyDaily.length,
         latestB ? `Latest weight: ${latestB.weight} kg | Fat: ${latestB.bodyFatPct ?? '-'}% | Muscle: ${latestB.muscleKg ?? '-'} kg` : 'No body logs',
@@ -1038,9 +1038,9 @@
       return `
         <div class="card" style="text-align:center;padding:28px 18px;">
           <div style="font-size:34px;margin-bottom:8px;">📊</div>
-          <h2 style="margin:0 0 6px 0;font-size:18px;font-weight:800;">Dobrodošao u RP Analytics</h2>
+          <h2 style="margin:0 0 6px 0;font-size:18px;font-weight:800;">Dobrodošao u Hypertrophy Analytics</h2>
           <p class="card-sub" style="max-width:360px;margin:0 auto 16px auto;">
-            Sve ostaje 100% lokalno i privatno u tvom pregledniku (IndexedDB). Uvezi svoj <strong>RP Hypertrophy JSON</strong> backup i <strong>RENPHO CSV</strong> s vage da otključaš sve trendove i grafove.
+            Sve ostaje 100% lokalno i privatno u tvom pregledniku (IndexedDB). Uvezi svoj <strong>Tracker JSON</strong> backup i <strong>RENPHO CSV</strong> s vage da otključaš sve trendove i grafove.
           </p>
           <button class="btn btn-accent" onclick="switchTab('data')">Uvezi podatke sada</button>
         </div>
@@ -1849,7 +1849,7 @@
                 <strong style="font-size:13.5px;">1. Treninzi${trackerCount ? ': spojeno s trackerom ✓' : ''}</strong>
                 <span class="badge badge-info">${appState.workouts.length} treninga</span>
               </div>
-              <div class="card-sub" style="margin:0;">${trackerCount ? 'Čitaju se automatski iz trackera. Uvoz ti ne treba, osim za vraćanje Analytics kopije.' : 'U trackeru na ovom uređaju još nema treninga. Možeš uvesti RP ili Analytics backup.'}</div>
+              <div class="card-sub" style="margin:0;">${trackerCount ? 'Čitaju se automatski iz trackera. Uvoz ti ne treba, osim za vraćanje Analytics kopije.' : 'U trackeru na ovom uređaju još nema treninga. Možeš uvesti backup iz trackera ili Analyticsa.'}</div>
               <input type="file" accept=".json" onchange="handleFileUpload('workout', this)" style="font-size:12px;" />
             </div>
 
