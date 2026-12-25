@@ -203,7 +203,7 @@ public class MainActivity extends Activity {
                             .putExtra(Intent.EXTRA_PACKAGE_NAME, getPackageName()));
                 } catch (Exception e) {
                     try {
-                        startActivity(new Intent(HealthConnectManager.ACTION_HEALTH_HOME_SETTINGS));
+                        startActivity(new Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"));
                     } catch (Exception ignored) {
                     }
                 }
