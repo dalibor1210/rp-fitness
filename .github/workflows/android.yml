@@ -24,12 +24,12 @@ jobs:
           set -o pipefail
           {
             gh release delete vaga --cleanup-tag -y || true
-            gh release create vaga android/rp-vaga.apk --target "$GITHUB_SHA" --title "RP Vaga" --notes "Pomoćna Android aplikacija: prenosi težinu i mast iz Health Connecta u RP Analytics."
+            gh release create vaga android/rp-vaga.apk android/moja-vaga.apk --target "$GITHUB_SHA" --title "RP Vaga i Moja vaga" --notes "Pomoćne Android aplikacije: prenose težinu i mast iz Health Connecta. rp-vaga.apk je za RP Fitness, moja-vaga.apk za Moje tijelo."
           } 2>&1 | tee -a build.log
       - name: Spremi zapisnik u granu android-build
         if: always()
         run: |
-          mkdir /tmp/b && cp build.log android/rp-vaga.apk /tmp/b/ || true
+          mkdir /tmp/b && cp build.log android/*.apk /tmp/b/ || true
           cd /tmp/b && git init -q -b android-build && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Build ${{ github.run_number }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" android-build

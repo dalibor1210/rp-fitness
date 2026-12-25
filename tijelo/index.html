@@ -67,7 +67,7 @@ const TXT = {
     scale: 'Podaci s vage', scaleP: 'U RENPHO-u izvezi CSV i u popisu za dijeljenje dodirni „Moje tijelo“. Ili ovdje odaberi spremljenu datoteku.', install: 'Instaliraj aplikaciju', installP: 'Tada se pojavi među aplikacijama i u popisu za dijeljenje.',
     newScale: 'Nova vaga', newP: 'Ako si promijenila vagu, upiši prvi dan. Mast i mišići tada se računaju samo od nove vage.', clear: 'Ukloni datum', jump: 'Jesi li promijenila vagu?', jumpP: d => `Mast i mišići su ${d} naglo skočili. To je često razlika između vaga, a ne promjena tijela.`, yes: 'Da, nova vaga', no: 'Ne',
     lang: 'Jezik', backup: 'Sigurnosna kopija', backupP: 'Podaci su samo na ovom mobitelu. Povremeno spremi kopiju.', exp: 'Spremi kopiju', res: 'Vrati kopiju', wipe: 'Obriši sve podatke', wipeQ: 'Obrisati sva mjerenja na ovom mobitelu? Ne može se poništiti.',
-    ok: 'Spremljeno', gone: 'Obrisano', added: n => `Vaga uvezena. Novih mjerenja: ${n}`, same: 'Vaga uvezena. Nema novih mjerenja.', back: 'Kopija vraćena', bad: 'Ovo nije datoteka s vage ni kopija iz ove aplikacije.', lost: 'Datoteka nije stigla. Pokušaj ponovno.', badW: 'Upiši težinu između 20 i 300 kg.', badV: 'Provjeri mast i mišiće.', badC: 'Upiši opseg između 10 i 250 cm.', badD: 'Odaberi datum koji nije u budućnosti.', fail: 'Spremanje nije uspjelo.' },
+    ok: 'Spremljeno', gone: 'Obrisano', added: n => `Vaga uvezena. Novih mjerenja: ${n}`, same: 'Vaga uvezena. Nema novih mjerenja.', back: 'Kopija vraćena', bad: 'Ovo nije datoteka s vage ni kopija iz ove aplikacije.', lost: 'Datoteka nije stigla. Pokušaj ponovno.', badW: 'Upiši težinu između 20 i 300 kg.', badV: 'Provjeri mast i mišiće.', badC: 'Upiši opseg između 10 i 250 cm.', badD: 'Odaberi datum koji nije u budućnosti.', fail: 'Spremanje nije uspjelo.', hcQ: 'Povezati aplikaciju Moja vaga? Potvrdi samo ako si je upravo ti otvorila.', hcNone: 'RENPHO još nije poslao mjerenja u Health Connect.', hcBad: 'Podaci s vage nisu stigli. Pokušaj ponovno.' },
   de: { app: 'Mein Körper', tabs: ['Übersicht', 'Umfänge', 'Eintragen', 'Mehr'], weight: 'Gewicht', fat: 'Fett', muscle: 'Muskeln', last: 'Letzte Messung',
     hello: 'Willkommen!', helloP: 'Importiere Messungen aus der RENPHO-App oder trage dein Gewicht selbst ein. Alles bleibt nur auf diesem Handy.', imp: 'Von der Waage importieren (CSV)', manual: 'Gewicht eintragen',
     parts: { waist: 'Taille', hips: 'Hüfte', chest: 'Brust', thigh: 'Oberschenkel', arm: 'Oberarm' }, mTitle: 'Umfänge', mP: 'Miss etwa einmal im Monat, immer an derselben Stelle.', date: 'Datum', size: 'Umfang (cm)', save: 'Speichern', since: 'Seit der ersten Messung', none: 'Noch keine Messungen.',
@@ -75,7 +75,7 @@ const TXT = {
     scale: 'Daten von der Waage', scaleP: 'Exportiere in RENPHO die CSV und tippe im Teilen-Menü auf „Moje tijelo“. Oder wähle hier eine gespeicherte Datei.', install: 'App installieren', installP: 'Dann erscheint sie bei deinen Apps und im Teilen-Menü.',
     newScale: 'Neue Waage', newP: 'Falls du die Waage gewechselt hast, trage den ersten Tag ein. Fett und Muskeln zählen dann erst ab der neuen Waage.', clear: 'Datum entfernen', jump: 'Hast du die Waage gewechselt?', jumpP: d => `Fett und Muskeln sind am ${d} plötzlich gesprungen. Das liegt oft an der Waage, nicht am Körper.`, yes: 'Ja, neue Waage', no: 'Nein',
     lang: 'Sprache', backup: 'Datensicherung', backupP: 'Die Daten sind nur auf diesem Handy. Speichere ab und zu eine Kopie.', exp: 'Kopie speichern', res: 'Kopie wiederherstellen', wipe: 'Alle Daten löschen', wipeQ: 'Alle Messungen auf diesem Handy löschen? Das lässt sich nicht rückgängig machen.',
-    ok: 'Gespeichert', gone: 'Gelöscht', added: n => `Waage importiert. Neue Messungen: ${n}`, same: 'Waage importiert. Keine neuen Messungen.', back: 'Kopie wiederhergestellt', bad: 'Das ist weder eine Datei der Waage noch eine Kopie aus dieser App.', lost: 'Die Datei ist nicht angekommen. Bitte noch einmal versuchen.', badW: 'Gib ein Gewicht zwischen 20 und 300 kg ein.', badV: 'Prüfe Fett und Muskeln.', badC: 'Gib einen Umfang zwischen 10 und 250 cm ein.', badD: 'Wähle ein Datum, das nicht in der Zukunft liegt.', fail: 'Speichern fehlgeschlagen.' },
+    ok: 'Gespeichert', gone: 'Gelöscht', added: n => `Waage importiert. Neue Messungen: ${n}`, same: 'Waage importiert. Keine neuen Messungen.', back: 'Kopie wiederhergestellt', bad: 'Das ist weder eine Datei der Waage noch eine Kopie aus dieser App.', lost: 'Die Datei ist nicht angekommen. Bitte noch einmal versuchen.', badW: 'Gib ein Gewicht zwischen 20 und 300 kg ein.', badV: 'Prüfe Fett und Muskeln.', badC: 'Gib einen Umfang zwischen 10 und 250 cm ein.', badD: 'Wähle ein Datum, das nicht in der Zukunft liegt.', fail: 'Speichern fehlgeschlagen.', hcQ: 'App Meine Waage verbinden? Nur bestätigen, wenn du sie gerade selbst geöffnet hast.', hcNone: 'RENPHO hat noch keine Messungen an Health Connect gesendet.', hcBad: 'Die Waagendaten sind nicht angekommen. Bitte noch einmal versuchen.' },
   en: { app: 'My body', tabs: ['Overview', 'Measurements', 'Add', 'More'], weight: 'Weight', fat: 'Fat', muscle: 'Muscle', last: 'Latest entry',
     hello: 'Welcome!', helloP: 'Import entries from the RENPHO app or add your weight yourself. Everything stays on this phone.', imp: 'Import from scale (CSV)', manual: 'Add weight',
     parts: { waist: 'Waist', hips: 'Hips', chest: 'Chest', thigh: 'Thigh', arm: 'Upper arm' }, mTitle: 'Measurements', mP: 'Measure about once a month, always at the same spot.', date: 'Date', size: 'Size (cm)', save: 'Save', since: 'Since first entry', none: 'No entries yet.',
@@ -83,7 +83,7 @@ const TXT = {
     scale: 'Scale data', scaleP: 'Export the CSV in RENPHO and tap “Moje tijelo” in the share menu. Or pick a saved file here.', install: 'Install app', installP: 'It then shows up among your apps and in the share menu.',
     newScale: 'New scale', newP: 'If you changed scales, enter the first day. Fat and muscle then count only from the new scale.', clear: 'Remove date', jump: 'Did you change scales?', jumpP: d => `Fat and muscle jumped suddenly on ${d}. That is often the scale, not your body.`, yes: 'Yes, new scale', no: 'No',
     lang: 'Language', backup: 'Backup', backupP: 'Your data is only on this phone. Save a copy now and then.', exp: 'Save a copy', res: 'Restore a copy', wipe: 'Delete all data', wipeQ: 'Delete all entries on this phone? This cannot be undone.',
-    ok: 'Saved', gone: 'Deleted', added: n => `Scale imported. New entries: ${n}`, same: 'Scale imported. No new entries.', back: 'Copy restored', bad: 'This is not a scale file or a copy from this app.', lost: 'The file did not arrive. Please try again.', badW: 'Enter a weight between 20 and 300 kg.', badV: 'Check fat and muscle.', badC: 'Enter a size between 10 and 250 cm.', badD: 'Pick a date that is not in the future.', fail: 'Could not save.' }
+    ok: 'Saved', gone: 'Deleted', added: n => `Scale imported. New entries: ${n}`, same: 'Scale imported. No new entries.', back: 'Copy restored', bad: 'This is not a scale file or a copy from this app.', lost: 'The file did not arrive. Please try again.', badW: 'Enter a weight between 20 and 300 kg.', badV: 'Check fat and muscle.', badC: 'Enter a size between 10 and 250 cm.', badD: 'Pick a date that is not in the future.', fail: 'Could not save.', hcQ: 'Connect the My scale app? Only confirm if you just opened it yourself.', hcNone: 'RENPHO has not sent any measurements to Health Connect yet.', hcBad: 'The scale data did not arrive. Please try again.' }
 };
 const LOC = { hr: 'hr-HR', de: 'de-AT', en: 'en-GB' }, KEY = 'moje_tijelo_v1', APP = 'moje-tijelo';
 const empty = () => ({ app: APP, lang: 'hr', logs: [], sizes: [], newScale: null, noJump: [] });
@@ -142,16 +142,17 @@ function parseCSV(text) {
 function restore(j) {
   if (!j || j.app !== APP || !Array.isArray(j.logs)) return false;
   const n = v => { const x = Number(v); return v !== null && v !== '' && Number.isFinite(x) && x > 0 ? x : null; };
-  addLogs(j.logs.filter(l => l && isDate(l.d) && n(l.w)).map(l => ({ d: l.d, h: /^\d\d:\d\d$/.test(l.h) ? l.h : '00:00', w: n(l.w), f: n(l.f), m: n(l.m) })));
+  addLogs(j.logs.filter(l => l && isDate(l.d) && n(l.w)).map(l => ({ d: l.d, h: /^\d\d:\d\d$/.test(l.h) ? l.h : '00:00', w: n(l.w), f: n(l.f), m: n(l.m), ...(l.hc ? { hc: 1 } : {}) })));
   (j.sizes || []).filter(x => x && isDate(x.d) && TXT.hr.parts[x.p] && n(x.c)).forEach(x => putSize({ d: x.d, p: x.p, c: n(x.c) }));
   if (isDate(j.newScale)) S.newScale = j.newScale;
   return true;
 }
+const sameWeighIn = (a, b) => a.d === b.d && Math.abs(a.w - b.w) < 0.06;
 const putSize = x => { S.sizes = S.sizes.filter(y => !(y.d === x.d && y.p === x.p)).concat(x).sort((a, b) => a.d < b.d ? -1 : 1); };
 function importText(text) {
   let j = null; try { j = JSON.parse(text.replace(/^\uFEFF/, '')); } catch (e) {}
   if (j) { if (!restore(j)) return toast(t().bad); if (store()) toast(t().back); }
-  else { const list = parseCSV(text); if (!list) return toast(t().bad); const n = addLogs(list); if (store()) toast(n ? t().added(n) : t().same); }
+  else { const list = parseCSV(text); if (!list) return toast(t().bad); const n0 = S.logs.length; S.logs = S.logs.filter(l => !(l.hc && list.some(x => sameWeighIn(x, l)))); addLogs(list); const n = S.logs.length - n0; if (store()) toast(n ? t().added(n) : t().same); }
   tab = 0; render();
 }
 
@@ -238,6 +239,30 @@ render();
   history.replaceState(null, '', location.pathname);
   try { const c = await caches.open('tijelo-shared'), r = await c.match('./shared-file'); if (s !== '1' || !r) return toast(t().lost); const x = await r.text(); await c.delete('./shared-file'); importText(x); } catch (e) { toast(t().lost); }
 })();
+// Težina i mast koje pomoćna Android aplikacija „Moja vaga“ preda iza # u adresi (iz Health Connecta)
+function fromScaleApp() {
+  const x = location.hash.match(/^#hc=([\w-]+)$/); if (!x) return;
+  history.replaceState(null, '', location.pathname);
+  try {
+    const j = JSON.parse(atob(x[1].replace(/-/g, '+').replace(/_/g, '/')));
+    if (typeof j.k !== 'string' || !Array.isArray(j.w)) throw 0;
+    // Bilo koja stranica može otvoriti ovakvu adresu, zato se nova aplikacija prvo potvrđuje
+    if (S.scaleKey !== j.k) { if (!confirm(t().hcQ)) return; S.scaleKey = j.k; }
+    let n = 0;
+    j.w.forEach(([d, h, w, f]) => {
+      if (!isDate(d) || !/^\d\d:\d\d:\d\d$/.test(h) || !(w >= 20 && w <= 300)) return;
+      const fat = f > 1 && f < 80 ? f : null, old = S.logs.find(l => sameWeighIn(l, { d, w }));
+      if (old) { if (old.hc && !old.f) old.f = fat; return; }
+      n += addLogs([{ d, h: h.slice(0, 5), w, f: fat, m: null, hc: 1 }]);
+    });
+    if (store()) toast(!j.w.length ? t().hcNone : n ? t().added(n) : t().same);
+    tab = 0; render();
+  } catch (e) { toast(t().hcBad); }
+}
+fromScaleApp();
+addEventListener('hashchange', fromScaleApp);
+// Druga otvorena kartica je nešto spremila: preuzmi to stanje da ga ova ne prebriše starim
+addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try { S = { ...empty(), ...JSON.parse(e.newValue) }; render(); } catch (x) {} });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 </script>
