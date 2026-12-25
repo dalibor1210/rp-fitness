@@ -1,0 +1,35 @@
+name: RP Vaga APK
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sastavi APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          ./android/build.sh 2>&1 | tee build.log
+      - name: Objavi APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          {
+            gh release delete vaga --cleanup-tag -y || true
+            gh release create vaga android/rp-vaga.apk --target "$GITHUB_SHA" --title "RP Vaga" --notes "Pomoćna Android aplikacija: prenosi težinu i mast iz Health Connecta u RP Analytics."
+          } 2>&1 | tee -a build.log
+      - name: Spremi zapisnik u granu android-build
+        if: always()
+        run: |
+          mkdir /tmp/b && cp build.log android/rp-vaga.apk /tmp/b/ || true
+          cd /tmp/b && git init -q -b android-build && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Build ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" android-build

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RP Scale</string>
+    <string name="reading">Reading scale measurements…</string>
+    <string name="change_browser">Change browser</string>
+    <string name="pick_browser">Where do you use RP Fitness?</string>
+    <string name="no_hc">Health Connect is not available on this phone.</string>
+    <string name="need_perm">Allow reading weight and body fat in Health Connect to transfer measurements.</string>
+    <string name="settings">Settings</string>
+    <string name="close">Close</string>
+    <string name="error">Reading failed:</string>
+    <string name="no_browser">No browser found.</string>
+    <string name="privacy">RP Scale only reads weight and body fat from the last 30 days and hands them to your RP Fitness app on this phone. Nothing is sent to a server.</string>
+</resources>

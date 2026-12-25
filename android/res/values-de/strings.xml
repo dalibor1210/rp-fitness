@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RP Waage</string>
+    <string name="reading">Messungen der Waage werden gelesen…</string>
+    <string name="change_browser">Browser ändern</string>
+    <string name="pick_browser">Wo nutzt du RP Fitness?</string>
+    <string name="no_hc">Health Connect ist auf diesem Handy nicht verfügbar.</string>
+    <string name="need_perm">Erlaube in Health Connect das Lesen von Gewicht und Körperfett, damit Messungen übertragen werden.</string>
+    <string name="settings">Einstellungen</string>
+    <string name="close">Schließen</string>
+    <string name="error">Lesen fehlgeschlagen:</string>
+    <string name="no_browser">Kein Browser gefunden.</string>
+    <string name="privacy">RP Waage liest nur Gewicht und Körperfett der letzten 30 Tage und übergibt sie deiner App RP Fitness auf diesem Handy. Es wird nichts an einen Server gesendet.</string>
+</resources>

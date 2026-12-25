@@ -646,11 +646,50 @@
       }
 
       const map = new Map();
-      appState.bodyLogs.forEach(b => map.set(b.key || (b.date + '_' + (b.time || '')), b));
+      // CSV ima i mišiće i vodu, zato zamjenjuje isto mjerenje koje je već stiglo iz Health Connecta
+      const byDay = {};
+      entries.forEach(b => (byDay[b.date] = byDay[b.date] || []).push(b));
+      appState.bodyLogs.filter(b => !(b.fromHc && (byDay[b.date] || []).some(x => sameWeighIn(x, b)))).forEach(b => map.set(b.key || (b.date + '_' + (b.time || '')), b));
       entries.forEach(b => map.set(b.key, b));
       appState.bodyLogs = Array.from(map.values()).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
       appState.meta.lastBodyImport = new Date().toISOString();
       return entries.length;
+    }
+
+    function sameWeighIn(a, b) {
+      return a.date === b.date && Math.abs(a.weight - b.weight) < 0.06;
+    }
+
+    // Mjerenja koja pomoćna Android aplikacija "RP Vaga" preda iza # u adresi (težina i mast iz Health Connecta)
+    async function importFromScaleApp() {
+      const m = location.hash.match(/^#hc=([\w-]+)$/);
+      if (!m) return;
+      history.replaceState(null, '', location.pathname);
+      try {
+        const j = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')));
+        if (!j || typeof j.k !== 'string' || !Array.isArray(j.w)) throw new Error('hc');
+        // Bilo koja stranica može otvoriti ovakvu adresu, zato se nova aplikacija prvo potvrđuje
+        if (appState.scaleAppKey !== j.k) {
+          if (!confirm('Povezati aplikaciju RP Vaga? Potvrdi samo ako si je upravo ti otvorio.')) return;
+          appState.scaleAppKey = j.k;
+        }
+        let added = 0;
+        j.w.forEach(([date, time, weight, fat]) => {
+          if (!/^\d{4}-\d\d-\d\d$/.test(date) || !/^\d\d:\d\d:\d\d$/.test(time) || !(weight > 20 && weight < 400)) return;
+          const f = fat > 1 && fat < 80 ? { bodyFatPct: fat, bodyFatKg: Math.round(weight * fat) / 100 } : {};
+          const old = appState.bodyLogs.find(b => sameWeighIn(b, { date, weight }));
+          if (old) { if (old.fromHc && !old.bodyFatPct) Object.assign(old, f); return; }
+          appState.bodyLogs.push({ key: `${date}_${time}`, date, time, weight, ...f, fromHc: true });
+          added++;
+        });
+        appState.bodyLogs.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+        appState.meta.lastBodyImport = new Date().toISOString();
+        await dbSet(STATE_KEY, appState);
+        switchTab('body');
+        showToast(!j.w.length ? 'RENPHO još nije poslao mjerenja u Health Connect.' : added ? `Vaga uvezena. Novih mjerenja: ${added}` : 'Vaga uvezena. Nema novih mjerenja.');
+      } catch (e) {
+        showToast('Podaci s vage nisu stigli. Pokušaj ponovno.');
+      }
     }
 
     function parseGenericFitnessCSV(text) {
@@ -1636,6 +1675,9 @@
         `;
       }
       const latest = bodyDaily[bodyDaily.length - 1];
+      // Health Connect šalje samo težinu i mast: za ostalo pokaži zadnje mjerenje koje to ima
+      const full = bodyDaily.filter(b => b.muscleKg).pop() || latest;
+      const fullDate = full.date === latest.date ? '' : new Date(full.date + 'T12:00').toLocaleDateString(I18N.locale, { day: 'numeric', month: 'numeric' }) + ' • ';
       const from30 = new Date(Date.parse(latest.date) - 30 * 86400000).toISOString().slice(0, 10);
       const first = bodyDaily.find(b => b.date >= from30);
       const diff = latest.weight - first.weight;
@@ -1654,13 +1696,13 @@
           </div>
           <div class="kpi-box">
             <div class="kpi-label">Mišići (kg)</div>
-            <div class="kpi-val">${latest.muscleKg ? fmtNum(latest.muscleKg, 1) : '—'}</div>
-            <div class="kpi-delta neu">${deltaSinceScale('muscleKg', ' kg') || (latest.musclePct ? fmtNum(latest.musclePct, 1) + '%' : '')}</div>
+            <div class="kpi-val">${full.muscleKg ? fmtNum(full.muscleKg, 1) : '—'}</div>
+            <div class="kpi-delta neu">${fullDate}${deltaSinceScale('muscleKg', ' kg') || (full.musclePct ? fmtNum(full.musclePct, 1) + '%' : '')}</div>
           </div>
           <div class="kpi-box">
             <div class="kpi-label">Voda / Visceral</div>
-            <div class="kpi-val" style="font-size:17px;">${latest.waterPct ? fmtNum(latest.waterPct, 1) + '%' : '—'} / ${latest.visceralFat ?? '—'}</div>
-            <div class="kpi-delta neu">BMR: ${latest.bmr ?? '—'} kcal</div>
+            <div class="kpi-val" style="font-size:17px;">${full.waterPct ? fmtNum(full.waterPct, 1) + '%' : '—'} / ${full.visceralFat ?? '—'}</div>
+            <div class="kpi-delta neu">${fullDate}BMR: ${full.bmr ?? '—'} kcal</div>
           </div>
         </div>
         ${renderScaleCard()}
@@ -1890,11 +1932,19 @@
       syncFromTracker();
       render();
       await importSharedFile();
+      await importFromScaleApp();
+      window.addEventListener('hashchange', importFromScaleApp);
     })();
     // Osvježi samo ako su se treninzi promijenili, da se ne izgubi ono što upravo upisuješ
     let trackerSeen = localStorage.getItem(TRACKER_KEY);
-    document.addEventListener('visibilitychange', () => {
+    document.addEventListener('visibilitychange', async () => {
       if (document.hidden) return;
+      // Vaga je u međuvremenu uvezena u drugoj kartici: preuzmi to stanje da ga ova ne prebriše starim
+      const saved = await dbGet(STATE_KEY);
+      if (saved && saved.meta && (saved.meta.lastBodyImport || '') > (appState.meta.lastBodyImport || '')) {
+        appState = { ...appState, ...saved };
+        syncFromTracker(); render();
+      }
       const now = localStorage.getItem(TRACKER_KEY);
       if (now === trackerSeen) return;
       trackerSeen = now;

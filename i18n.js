@@ -797,6 +797,9 @@
 ["Najlakše: u RENPHO aplikaciji izvezi CSV i u popisu za dijeljenje dodirni Hypertrophy. Aplikacija mora biti instalirana.", "Easiest: export the CSV in the RENPHO app and tap Hypertrophy in the share menu. The app must be installed.", "Am einfachsten: CSV in der RENPHO-App exportieren und im Teilen-Menü auf Hypertrophy tippen. Die App muss installiert sein."],
 ["Vaga uvezena. Novih mjerenja: {#}", "Scale imported. New entries: {1}", "Waage importiert. Neue Messungen: {1}"],
 ["Vaga uvezena. Nema novih mjerenja.", "Scale imported. No new entries.", "Waage importiert. Keine neuen Messungen."],
+["Povezati aplikaciju RP Vaga? Potvrdi samo ako si je upravo ti otvorio.", "Connect the RP Scale app? Only confirm if you just opened it yourself.", "App RP Waage verbinden? Nur bestätigen, wenn du sie gerade selbst geöffnet hast."],
+["RENPHO još nije poslao mjerenja u Health Connect.", "RENPHO has not sent any measurements to Health Connect yet.", "RENPHO hat noch keine Messungen an Health Connect gesendet."],
+["Podaci s vage nisu stigli. Pokušaj ponovno.", "The scale data did not arrive. Please try again.", "Die Waagendaten sind nicht angekommen. Bitte noch einmal versuchen."],
 ["Datoteka nije stigla. Pokušaj ponovno.", "The file did not arrive. Please try again.", "Die Datei ist nicht angekommen. Bitte noch einmal versuchen."],
 ["Težina i sastav tijela", "Weight and body composition", "Gewicht und Körperzusammensetzung"],
 ["{#} kg u 30 dana", "{1} kg in 30 days", "{1} kg in 30 Tagen"]

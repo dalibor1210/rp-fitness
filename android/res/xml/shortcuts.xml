@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="browser" android:enabled="true" android:icon="@drawable/icon" android:shortcutShortLabel="@string/change_browser">
+        <intent android:action="hr.grakalic.rpvaga.BROWSER" android:targetPackage="hr.grakalic.rpvaga" android:targetClass="hr.grakalic.rpvaga.MainActivity" />
+    </shortcut>
+</shortcuts>
