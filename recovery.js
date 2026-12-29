@@ -10,7 +10,7 @@
       learnT: n => `Za ocjenu treba barem 7 ranijih noći. Zasad ih je ${n}.`, oldT: 'Otvori Hypertrophy Sync da stignu novi podaci.',
       why: { sleep: 'kraći san', hr: 'viši puls u snu', hrv: 'niži HRV' }, split: (d, w) => `Samo ${d} pokazuje: ${w}. Drugi uređaj to ne potvrđuje.`,
       note: 'Usporedba je samo s tvojim prosjekom, a nije medicinska procjena.',
-      night: 'Usporedba noći', bed: 'Od – do', sleep: 'San', deep: 'Duboki', rem: 'REM', light: 'Lagani', awake: 'Budan', hr: 'Puls u snu', hrv: 'HRV', nap: 'Dnevni san',
+      night: 'Usporedba noći', score: 'Ocjena sna', scoreS: 'Ocjena', scoreT: 'Ocjena sna od 0 do 100 računa se jednako za oba uređaja: trajanje 50, duboki san 20, REM 20, budnost 10 bodova. Nije ista kao ocjena u aplikacijama Fitbita i Oure.', bed: 'Od – do', sleep: 'San', deep: 'Duboki', rem: 'REM', light: 'Lagani', awake: 'Budan', hr: 'Puls u snu', hrv: 'HRV', nap: 'Dnevni san',
       avg: 'Male brojke: razlika prema prosjeku prethodnih 28 noći na istom uređaju.', prev: 'Prethodna noć', next: 'Sljedeća noć', noData: 'nema',
       trend: 'Fitbit i Oura kroz vrijeme', p: ['Tjedan', 'Mjesec', '3 mj.', 'Sve'], few: 'U ovom razdoblju nema podataka.', touch: 'Dodirni graf za pojedinu noć.',
       diff: (n, d, up) => `U ${n} zajedničkih noći Oura mjeri u prosjeku ${d} ${up ? 'više' : 'manje'} od Fitbita.`, same: n => `U ${n} zajedničkih noći oba uređaja u prosjeku mjere jednako.`,
@@ -28,7 +28,7 @@
       learnT: n => `Für eine Einschätzung braucht es mindestens 7 frühere Nächte. Bisher sind es ${n}.`, oldT: 'Öffne Hypertrophy Sync, um neue Daten zu holen.',
       why: { sleep: 'kürzerer Schlaf', hr: 'höherer Puls im Schlaf', hrv: 'niedrigere HRV' }, split: (d, w) => `Nur ${d} zeigt: ${w}. Das andere Gerät bestätigt das nicht.`,
       note: 'Der Vergleich gilt nur für deinen eigenen Schnitt und ist keine medizinische Beurteilung.',
-      night: 'Nächte im Vergleich', bed: 'Von – bis', sleep: 'Schlaf', deep: 'Tief', rem: 'REM', light: 'Leicht', awake: 'Wach', hr: 'Puls im Schlaf', hrv: 'HRV', nap: 'Mittagsschlaf',
+      night: 'Nächte im Vergleich', score: 'Schlafwert', scoreS: 'Wert', scoreT: 'Der Schlafwert von 0 bis 100 wird für beide Geräte gleich berechnet: Dauer 50, Tiefschlaf 20, REM 20, Wachzeit 10 Punkte. Er ist nicht derselbe wie in den Apps von Fitbit und Oura.', bed: 'Von – bis', sleep: 'Schlaf', deep: 'Tief', rem: 'REM', light: 'Leicht', awake: 'Wach', hr: 'Puls im Schlaf', hrv: 'HRV', nap: 'Mittagsschlaf',
       avg: 'Kleine Zahlen: Abweichung vom Schnitt der 28 Nächte davor am selben Gerät.', prev: 'Vorherige Nacht', next: 'Nächste Nacht', noData: 'fehlt',
       trend: 'Fitbit und Oura im Verlauf', p: ['Woche', 'Monat', '3 Mon.', 'Alles'], few: 'In diesem Zeitraum gibt es keine Daten.', touch: 'Tippe für eine einzelne Nacht auf das Diagramm.',
       diff: (n, d, up) => `In ${n} gemeinsamen Nächten misst Oura im Schnitt ${d} ${up ? 'mehr' : 'weniger'} als Fitbit.`, same: n => `In ${n} gemeinsamen Nächten messen beide Geräte im Schnitt gleich.`,
@@ -46,7 +46,7 @@
       learnT: n => `A rating needs at least 7 earlier nights. So far there are ${n}.`, oldT: 'Open Hypertrophy Sync to bring in new data.',
       why: { sleep: 'shorter sleep', hr: 'higher sleeping heart rate', hrv: 'lower HRV' }, split: (d, w) => `Only ${d} shows: ${w}. The other device does not confirm it.`,
       note: 'This only compares you with your own average and is not a medical assessment.',
-      night: 'Night comparison', bed: 'From – to', sleep: 'Sleep', deep: 'Deep', rem: 'REM', light: 'Light', awake: 'Awake', hr: 'Sleeping HR', hrv: 'HRV', nap: 'Nap',
+      night: 'Night comparison', score: 'Sleep score', scoreS: 'Score', scoreT: 'The sleep score from 0 to 100 is calculated the same way for both devices: duration 50, deep sleep 20, REM 20, time awake 10 points. It is not the same as the score in the Fitbit and Oura apps.', bed: 'From – to', sleep: 'Sleep', deep: 'Deep', rem: 'REM', light: 'Light', awake: 'Awake', hr: 'Sleeping HR', hrv: 'HRV', nap: 'Nap',
       avg: 'Small numbers: difference from the average of the 28 nights before on the same device.', prev: 'Previous night', next: 'Next night', noData: 'none',
       trend: 'Fitbit and Oura over time', p: ['Week', 'Month', '3 mo.', 'All'], few: 'No data in this period.', touch: 'Tap the chart for a single night.',
       diff: (n, d, up) => `Over ${n} shared nights Oura measures ${d} ${up ? 'more' : 'less'} than Fitbit on average.`, same: n => `Over ${n} shared nights both devices measure the same on average.`,
@@ -58,14 +58,14 @@
   };
   const lang = (window.I18N && I18N.lang) || 'hr', L = T[lang] || T.hr, LOC = (window.I18N && I18N.locale) || 'hr-HR';
   const SRC = { f: { n: 'Fitbit', c: '#3987e5' }, o: { n: 'Oura', c: '#d95926' } };
-  const METRICS = ['sleep', 'deep', 'rem', 'hr', 'hrv'], NEED = 20, P = [7, 30, 91, 0];
+  const METRICS = ['score', 'sleep', 'deep', 'rem', 'hr', 'hrv'], NEED = 20, P = [7, 30, 91, 0];
   const st = { night: null, m: 'sleep', p: 1, sp: 1 }, SK = { f: 'steps', o: 'osteps' };
   const DAY = 86400000, ms = d => Date.parse(d + 'T12:00:00Z'), iso = t => new Date(t).toISOString().slice(0, 10);
   const mean = v => v.reduce((a, b) => a + b, 0) / v.length;
   const num = (v, d = 0) => v.toLocaleString(LOC, { minimumFractionDigits: d, maximumFractionDigits: d });
   const isTime = m => ['sleep', 'deep', 'rem', 'light', 'awake'].includes(m);
   const dur = m => { m = Math.round(m); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
-  const unit = m => m === 'hr' ? L.kg : ' ms';
+  const unit = m => m === 'score' ? '' : m === 'hr' ? L.kg : ' ms';
   const fmt = (m, v) => v === null || v === undefined ? '—' : isTime(m) ? dur(v) : num(v) + unit(m);
   const day = (d, o) => new Date(d + 'T12:00').toLocaleDateString(LOC, o || { weekday: 'short', day: 'numeric', month: 'numeric' });
   const clock = m => new Date(m * 60000).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
@@ -103,10 +103,16 @@
   }
 
   // Noć = najdulji san od barem 3 sata koji je završio taj dan, ostalo je dnevni san
+  // Ocjena sna: puni bodovi za 8 h sna, 20 % dubokog, 25 % REM-a i bez budnosti
+  function score(x) {
+    if (x.deep === null || x.rem === null) return null;
+    const c = v => Math.max(0, Math.min(1, v)), wake = (x.awake || 0) / (x.sleep + (x.awake || 0));
+    return Math.round(50 * c((x.sleep - 240) / 240) + 20 * c(x.deep / x.sleep / .2) + 20 * c(x.rem / x.sleep / .25) + 10 * c(1 - wake / .15));
+  }
   function nights(rec) {
     const out = { f: new Map(), o: new Map() }, naps = { f: new Map(), o: new Map() };
-    ((rec && rec.sleeps) || []).forEach(x => {
-      const cur = out[x.src].get(x.date), nap = v => naps[x.src].set(x.date, (naps[x.src].get(x.date) || 0) + v);
+    ((rec && rec.sleeps) || []).forEach(y => {
+      const x = { ...y, score: score(y) }, cur = out[x.src].get(x.date), nap = v => naps[x.src].set(x.date, (naps[x.src].get(x.date) || 0) + v);
       if (x.end - x.start < 180) return nap(x.sleep);
       if (cur && cur.sleep >= x.sleep) return nap(x.sleep);
       if (cur) nap(cur.sleep);
@@ -191,6 +197,7 @@
     let lo = Math.min(...vs) / k, hi = Math.max(...vs) / k; if (hi - lo < (k === 60 ? 1 : 4)) { lo -= k === 60 ? .5 : 2; hi += k === 60 ? .5 : 2; }
     const step = [.25, .5, 1, 2, 5, 10, 20, 50, 100].find(s => (hi - lo) / s <= 4) || 200;
     lo = Math.max(0, Math.floor(lo / step) * step); hi = Math.ceil(hi / step) * step;
+    if (m === 'score') hi = Math.min(100, hi);
     const span = Math.max(DAY, end - from), x = q => l + (q - from) / span * (W - l - r), y = v => t + (hi - v / k) / (hi - lo) * (H - t - b);
     let g = '';
     for (let v = lo; v <= hi + 1e-9; v += step) g += `<line x1="${l}" x2="${W - r}" y1="${y(v * k)}" y2="${y(v * k)}" stroke="var(--border)" stroke-width="1"/><text x="${l - 6}" y="${y(v * k) + 3.5}" text-anchor="end">${num(v, step % 1 ? (step === .25 ? 2 : 1) : 0)}</text>`;
@@ -257,6 +264,7 @@
   .rec-st{font-size:23px;font-weight:800;letter-spacing:-.01em;margin:4px 0 6px;display:flex;align-items:center;gap:9px}
   .rec p{font-size:13.5px;line-height:1.5;margin:0 0 8px}.rec .q{font-size:12px;color:var(--text-muted);line-height:1.45;margin:10px 0 0}
   .rec details{margin-top:10px}.rec summary{font-size:12.5px;color:var(--text-muted);min-height:32px;cursor:pointer}
+  .rec-sc{display:flex;gap:22px;align-items:flex-end;margin:10px 0 12px;font-size:12.5px;color:var(--text-muted)}.rec-sc b{display:block;font-size:28px;line-height:1.15;color:var(--text);font-variant-numeric:tabular-nums}.rec-sc em{font-style:normal;margin-left:auto;padding-bottom:5px}
   .rec-day{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;font-size:12px;color:var(--text-muted)}.rec-day b{display:block;font-size:17px;color:var(--text);margin-top:3px;font-variant-numeric:tabular-nums}`;
 
   function render(el, rec, workouts) {
@@ -265,7 +273,7 @@
     el.className = 'rec'; el.setAttribute('data-notr', '');
     if (!keys.length) { el.innerHTML = `<div class="card" style="text-align:center;padding:24px;"><div class="card-title">${L.none}</div><p class="card-sub" style="margin:6px 0 0;">${L.noneSub}</p></div>`; return; }
     if (!keys.includes(st.night)) st.night = keys[keys.length - 1];
-    const s = status(N), icon = { good: ['✓', '#6ee7b7'], mild: ['!', '#fde68a'], low: ['↓', '#fca5a5'], learn: ['…', 'var(--text-muted)'], old: ['…', 'var(--text-muted)'] }[s.k];
+    const s = status(N), sc = ['f', 'o'].map(q => N[q].has(s.last) ? N[q].get(s.last).score : null), icon = { good: ['✓', '#6ee7b7'], mild: ['!', '#fde68a'], low: ['↓', '#fca5a5'], learn: ['…', 'var(--text-muted)'], old: ['…', 'var(--text-muted)'] }[s.k];
     const i = keys.indexOf(st.night), A = ['f', 'o'].map(q => N[q].get(st.night)), B = ['f', 'o'];
     const cell = (m, k) => {
       const x = A[k]; if (!x || x[m] === null) return `<td>—</td>`;
@@ -273,7 +281,7 @@
       if (b) { const v = Math.round(x[m] - b.a); d = `<small>${v > 0 ? '+' : v < 0 ? '−' : '±'}${isTime(m) ? dur(Math.abs(v)) : num(Math.abs(v))}</small>`; }
       return `<td>${fmt(m, x[m])}${d}</td>`;
     };
-    const rows = ['sleep', 'deep', 'rem', 'light', 'awake', 'hr', 'hrv'].filter(m => A.some(x => x && x[m] !== null)).map(m => `<tr><td>${L[m]}</td>${cell(m, 0)}${cell(m, 1)}</tr>`).join('');
+    const rows = ['score', 'sleep', 'deep', 'rem', 'light', 'awake', 'hr', 'hrv'].filter(m => A.some(x => x && x[m] !== null)).map(m => `<tr><td>${L[m]}</td>${cell(m, 0)}${cell(m, 1)}</tr>`).join('');
     const nap = ['f', 'o'].map(q => N.naps[q].get(st.night)), anyNap = nap.some(Boolean);
     const C = chart(N), both = keys.filter(d => N.f.has(d) && N.o.has(d) && N.f.get(d)[st.m] !== null && N.o.get(d)[st.m] !== null && (!P[st.p] || ms(d) > ms(keys[keys.length - 1]) - P[st.p] * DAY));
     const df = both.length ? Math.round(mean(both.map(d => N.o.get(d)[st.m] - N.f.get(d)[st.m]))) : 0;
@@ -283,16 +291,16 @@
     const head = f => `<thead><tr><th>${f}</th>${['f', 'o'].map(q => `<th><i style="background:${SRC[q].c}"></i>${SRC[q].n}</th>`).join('')}</tr></thead>`;
     el.innerHTML = `
       <div class="card"><div class="card-sub" style="margin:0;">${L.title} • ${day(s.last)}</div>
-        <div class="rec-st"><span style="color:${icon[1]}" aria-hidden="true">${icon[0]}</span>${L[s.k]}</div><p>${s.t}</p>
+        <div class="rec-st"><span style="color:${icon[1]}" aria-hidden="true">${icon[0]}</span>${L[s.k]}</div>${sc.some(v => v !== null) ? `<div class="rec-sc">${['f', 'o'].map((q, k) => `<div><span><i style="background:${SRC[q].c}"></i>${SRC[q].n}</span><b>${sc[k] === null ? '—' : sc[k]}</b></div>`).join('')}<em>${L.score}</em></div>` : ''}<p>${s.t}</p>
         ${s.why && s.why.length ? `<p style="color:var(--text-muted);">${s.why.join(', ').replace(/^./, c => c.toUpperCase())}</p>` : ''}${(s.split || []).map(q => `<p style="color:var(--text-muted);">${L.split(...q)}</p>`).join('')}
         ${more ? `<p style="color:var(--text-muted);">${L.moreSteps(num(more.v), num(more.a))}</p>` : ''}<p class="q">${L.note}</p></div>
       <div class="card"><div class="card-title">${L.night}</div>
         <div class="rec-nav"><button data-n="-1" aria-label="${L.prev}" ${i ? '' : 'disabled'}>‹</button><span>${day(st.night, { weekday: 'long', day: 'numeric', month: 'numeric' })}</span><button data-n="1" aria-label="${L.next}" ${i < keys.length - 1 ? '' : 'disabled'}>›</button></div>
         <table>${head('')}<tbody><tr><td>${L.bed}</td>${A.map(x => `<td>${x ? clock(x.start) + ' – ' + clock(x.end) : '—'}</td>`).join('')}</tr>${rows}
         ${anyNap ? `<tr><td>${L.nap}</td>${nap.map(v => `<td>${v ? dur(v) : '—'}</td>`).join('')}</tr>` : ''}</tbody></table>
-        <p class="q">${L.avg}</p></div>
+        <p class="q">${L.avg}</p><p class="q">${L.scoreT}</p></div>
       <div class="card"><div class="card-title">${L.trend}</div>
-        <div class="rec-seg">${METRICS.map(m => `<button data-m="${m}" aria-pressed="${m === st.m}">${m === 'hr' ? L.hr.split(' ')[0] === 'Sleeping' ? 'HR' : 'Puls' : L[m]}</button>`).join('')}</div>
+        <div class="rec-seg">${METRICS.map(m => `<button data-m="${m}" aria-pressed="${m === st.m}">${m === 'score' ? L.scoreS : m === 'hr' ? L.hr.split(' ')[0] === 'Sleeping' ? 'HR' : 'Puls' : L[m]}</button>`).join('')}</div>
         <div class="rec-seg">${L.p.map((p, k) => `<button data-p="${k}" aria-pressed="${k === st.p}">${p}</button>`).join('')}</div>
         <div class="rec-read">${readout(C.S)}</div>${C.html}
         <p class="q">${both.length ? (df ? L.diff(both.length, isTime(st.m) ? dur(Math.abs(df)) : num(Math.abs(df)) + unit(st.m), df > 0) + ' ' : L.same(both.length) + ' ') : ''}${L.touch}</p>
