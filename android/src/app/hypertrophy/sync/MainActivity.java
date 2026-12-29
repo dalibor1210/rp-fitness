@@ -67,7 +67,9 @@ public class MainActivity extends Activity {
     private static final String HEALTH = "android.permission.health.READ_";
     private static final String[] RECOVERY_PERMISSIONS = {HEALTH + "SLEEP", HEALTH + "HEART_RATE", HEALTH + "HEART_RATE_VARIABILITY",
             HEALTH + "RESTING_HEART_RATE", HEALTH + "STEPS", HEALTH + "TOTAL_CALORIES_BURNED"};
-    private static final int DAYS = 30;
+    /** Oura i Fitbit podaci stariji od 30 dana; čitanje starijih traži dopuštenje za povijest. */
+    private static final int DAYS = 365;
+    private static final String HISTORY = "android.permission.health.READ_HEALTH_DATA_HISTORY";
 
     private SharedPreferences prefs;
     private JSONArray weightRows = new JSONArray();
@@ -109,7 +111,7 @@ public class MainActivity extends Activity {
 
     private static List<String> wanted() {
         List<String> all = new ArrayList<>(List.of(READ_WEIGHT, READ_FAT));
-        if (RECOVERY) all.addAll(List.of(RECOVERY_PERMISSIONS));
+        if (RECOVERY) { all.addAll(List.of(RECOVERY_PERMISSIONS)); all.add(HISTORY); }
         return all;
     }
 

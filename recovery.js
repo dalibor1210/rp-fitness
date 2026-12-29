@@ -265,6 +265,8 @@
   .rec p{font-size:13.5px;line-height:1.5;margin:0 0 8px}.rec .q{font-size:12px;color:var(--text-muted);line-height:1.45;margin:10px 0 0}
   .rec details{margin-top:10px}.rec summary{font-size:12.5px;color:var(--text-muted);min-height:32px;cursor:pointer}
   .rec-sc{display:flex;gap:22px;align-items:flex-end;margin:10px 0 12px;font-size:12.5px;color:var(--text-muted)}.rec-sc b{display:block;font-size:28px;line-height:1.15;color:var(--text);font-variant-numeric:tabular-nums}.rec-sc em{font-style:normal;margin-left:auto;padding-bottom:5px}
+  .rec-scroll{max-height:320px;overflow-y:auto;margin-top:8px}.rec-scroll thead th{position:sticky;top:0;background:var(--bg-card)}
+  .rec tr[data-d]{cursor:pointer}.rec tr.rec-cur td{color:var(--text)}
   .rec-day{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;font-size:12px;color:var(--text-muted)}.rec-day b{display:block;font-size:17px;color:var(--text);margin-top:3px;font-variant-numeric:tabular-nums}`;
 
   function render(el, rec, workouts) {
@@ -288,6 +290,7 @@
     const days = (rec.days || []), avg = k => { const v = days.filter(d => d[k]).slice(-7).map(d => d[k]); return v.length ? mean(v) : null; };
     const dv = [avg('steps'), avg('kcal'), avg('rest')], K = link(N, forms(workouts || []), days), more = s.k === 'old' ? null : manySteps(days, s.last), SC = days.some(d => d.steps || d.osteps) ? stepChart(days) : null;
     const tbl = keys.slice().reverse().filter(d => !P[st.p] || ms(d) > ms(keys[keys.length - 1]) - P[st.p] * DAY).map(d => `<tr><td>${day(d)}</td>${['f', 'o'].map(q => `<td>${N[q].has(d) ? fmt(st.m, N[q].get(d)[st.m]) : '—'}</td>`).join('')}</tr>`).join('');
+    const scoreTbl = keys.slice().reverse().map(d => `<tr data-d="${d}" class="${d === st.night ? 'rec-cur' : ''}"><td>${day(d)}</td>${['f', 'o'].map(q => `<td>${N[q].has(d) && N[q].get(d).score !== null ? N[q].get(d).score : '—'}</td>`).join('')}</tr>`).join('');
     const head = f => `<thead><tr><th>${f}</th>${['f', 'o'].map(q => `<th><i style="background:${SRC[q].c}"></i>${SRC[q].n}</th>`).join('')}</tr></thead>`;
     el.innerHTML = `
       <div class="card"><div class="card-sub" style="margin:0;">${L.title} • ${day(s.last)}</div>
@@ -299,6 +302,8 @@
         <table>${head('')}<tbody><tr><td>${L.bed}</td>${A.map(x => `<td>${x ? clock(x.start) + ' – ' + clock(x.end) : '—'}</td>`).join('')}</tr>${rows}
         ${anyNap ? `<tr><td>${L.nap}</td>${nap.map(v => `<td>${v ? dur(v) : '—'}</td>`).join('')}</tr>` : ''}</tbody></table>
         <p class="q">${L.avg}</p><p class="q">${L.scoreT}</p></div>
+      <div class="card"><div class="card-title">${L.score}</div><div class="rec-scroll">
+        <table>${head(L.date)}<tbody>${scoreTbl}</tbody></table></div></div>
       <div class="card"><div class="card-title">${L.trend}</div>
         <div class="rec-seg">${METRICS.map(m => `<button data-m="${m}" aria-pressed="${m === st.m}">${m === 'score' ? L.scoreS : m === 'hr' ? L.hr.split(' ')[0] === 'Sleeping' ? 'HR' : 'Puls' : L[m]}</button>`).join('')}</div>
         <div class="rec-seg">${L.p.map((p, k) => `<button data-p="${k}" aria-pressed="${k === st.p}">${p}</button>`).join('')}</div>
@@ -317,6 +322,7 @@
     el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { st.m = b.dataset.m; again(); });
     el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { st.p = +b.dataset.p; again(); });
     el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { st.sp = +b.dataset.sp; again(); });
+    el.querySelectorAll('tr[data-d]').forEach(r => r.onclick = () => { st.night = r.dataset.d; again(); el.querySelector('.rec-nav') && el.querySelector('.rec-nav').scrollIntoView({ block: 'start' }); });
     const sv = el.querySelector('#step-svg');
     if (sv) {
       const rd = el.querySelector('#step-read'), mv = e => { const bx = sv.getBoundingClientRect(); rd.innerHTML = SC.read(SC.at((e.clientX - bx.left) / bx.width * SC.W)); };
