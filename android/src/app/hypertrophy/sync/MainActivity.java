@@ -167,8 +167,8 @@ public class MainActivity extends Activity {
 
                     @Override
                     public void onError(HealthConnectException e) {
-                        if (type == WeightRecord.class) message(getString(R.string.error) + " " + e.getMessage(), false);
-                        else done.accept(all);
+                        // Greška u jednom čitanju ne smije zaustaviti sinkronizaciju; ostalo se šalje kao i prije
+                        done.accept(all);
                     }
                 });
     }
