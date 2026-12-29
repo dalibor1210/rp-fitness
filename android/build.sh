@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
-# Sastavlja rp-vaga.apk (za RP Fitness) i moja-vaga.apk (za Moje tijelo) samo alatima iz Android SDK-a (bez Gradlea).
+# Sastavlja hypertrophy-sync.apk (za Hypertrophy Tracker) i moja-vaga.apk (za Moje tijelo) samo alatima iz Android SDK-a (bez Gradlea).
 set -euo pipefail
 cd "$(dirname "$0")"
 BT=$(ls -d "$ANDROID_HOME"/build-tools/* | grep -E '/[0-9.]+$' | sort -V | tail -1)
 JAR=$(ls -d "$ANDROID_HOME"/platforms/android-*/ | grep -E 'android-3[4-9](\.[0-9]+)?/$' | sort -V | tail -1)android.jar
 echo "build-tools: $BT"; echo "platform: $JAR"
-rm -rf out *.apk; mkdir -p out/rp out/tijelo
-cp -r AndroidManifest.xml res src out/rp/; cp -r AndroidManifest.xml res src out/tijelo/
-# Druga aplikacija je isti kod s drugim imenom, bojom i adresom
-mv out/tijelo/src/hr/grakalic/rpvaga out/tijelo/src/hr/grakalic/mojavaga
-find out/tijelo -type f -exec sed -i -e 's/hr\.grakalic\.rpvaga/hr.grakalic.mojavaga/g' \
-  -e 's#rp-fitness/analytics\.html#rp-fitness/tijelo/#' -e 's/RP Fitness/Moje tijelo/g' \
-  -e 's/RP Vaga/Moja vaga/g; s/RP Waage/Meine Waage/g; s/RP Scale/My scale/g' -e 's/#EF233C/#0f766e/' {} +
+rm -rf out *.apk; mkdir -p out/sync out/tijelo
+cp -r AndroidManifest.xml res src out/sync/; cp -r AndroidManifest.xml res src out/tijelo/
+# Druga aplikacija je isti kod s drugim imenom, bojom i adresom, a prenosi samo vagu
+mkdir -p out/tijelo/src/hr/grakalic
+mv out/tijelo/src/app/hypertrophy/sync out/tijelo/src/hr/grakalic/mojavaga
+cp -r tijelo/* out/tijelo/res/
+sed -i "/<!-- oporavak -->/,/<!-- \/oporavak -->/d" out/tijelo/AndroidManifest.xml
+find out/tijelo -type f -exec sed -i -e 's/app\.hypertrophy\.sync/hr.grakalic.mojavaga/g' -e 's/RECOVERY = true/RECOVERY = false/' \
+  -e 's#rp-fitness/analytics\.html#rp-fitness/tijelo/#' -e 's/#EF233C/#0f766e/' {} +
 
 build() {
   local D=out/$1 APK=$2
@@ -32,5 +34,5 @@ build() {
   "$BT/apksigner" verify "$APK"
   "$BT/aapt2" dump badging "$APK"
 }
-build rp rp-vaga.apk
+build sync hypertrophy-sync.apk
 build tijelo moja-vaga.apk

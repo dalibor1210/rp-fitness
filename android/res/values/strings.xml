@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">RP Vaga</string>
-    <string name="reading">Čitam mjerenja s vage…</string>
+    <string name="app_name">Hypertrophy Sync</string>
+    <string name="reading">Čitam podatke…</string>
     <string name="change_browser">Promijeni preglednik</string>
-    <string name="pick_browser">Gdje koristiš RP Fitness?</string>
+    <string name="pick_browser">Gdje koristiš Hypertrophy Tracker?</string>
     <string name="no_hc">Health Connect nije dostupan na ovom mobitelu.</string>
-    <string name="need_perm">Za prijenos mjerenja dopusti čitanje težine i tjelesne masti u Health Connectu.</string>
+    <string name="need_perm">Za prijenos dopusti čitanje podataka u Health Connectu.</string>
     <string name="settings">Postavke</string>
     <string name="close">Zatvori</string>
     <string name="error">Čitanje nije uspjelo:</string>
     <string name="no_browser">Nije pronađen preglednik.</string>
-    <string name="privacy">RP Vaga čita samo težinu i tjelesnu mast iz zadnjih 30 dana i predaje ih tvojoj aplikaciji RP Fitness na ovom mobitelu. Ništa se ne šalje na server.</string>
+    <string name="privacy">Hypertrophy Sync čita težinu, tjelesnu mast, san, puls, HRV, korake i kalorije iz zadnjih 30 dana i predaje ih tvojoj aplikaciji Hypertrophy Tracker na ovom mobitelu. Ništa se ne šalje na server.</string>
     <color name="icon_bg">#121212</color>
 </resources>

@@ -10,8 +10,9 @@
   <title>Hypertrophy Analytics • Training & Body Hub</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <script src="./i18n.js?v=48" data-page="analytics"></script>
+  <script src="./i18n.js?v=49" data-page="analytics"></script>
   <script src="./body-chart.js"></script>
+  <script src="./recovery.js?v=49"></script>
   <link rel="apple-touch-icon" href="./icon.svg" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" crossorigin="anonymous"></script>
   <style>
@@ -221,7 +222,7 @@
       backdrop-filter: blur(12px);
       border-top: 1px solid var(--border-soft);
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
+      grid-template-columns: repeat(7, minmax(0, 1fr));
       height: 64px;
       padding-bottom: env(safe-area-inset-bottom, 0px);
       z-index: 40;
@@ -261,7 +262,7 @@
     <header class="topbar">
       <div class="row-between">
         <div>
-          <h1 class="brand-title">Hypertrophy Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v1.9</span></h1>
+          <h1 class="brand-title">Hypertrophy Analytics <span style="font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;margin-left:4px;">v2.0</span></h1>
           <div class="brand-sub" id="status-line">Lokalna baza (IndexedDB) • Privatno u pregledniku</div>
         </div>
         <div class="row-center">
@@ -300,6 +301,10 @@
       <button class="nav-btn" id="nav-body" onclick="switchTab('body')">
         <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19h16M7 15v4M12 10v9M17 6v13"/></svg>
         <span>Tijelo</span>
+      </button>
+      <button class="nav-btn" id="nav-recovery" onclick="switchTab('recovery')">
+        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+        <span>Oporavak</span>
       </button>
       <button class="nav-btn" id="nav-insights" onclick="switchTab('insights')">
         <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
@@ -497,6 +502,7 @@
       appState.fitnessLogs = merge(appState.fitnessLogs, j.fitnessLogs, x => x.date);
       appState.exercises = { ...appState.exercises, ...(j.exercises || {}) };
       appState.measures = merge(appState.measures, j.measures, x => x.date + x.part);
+      if (j.recovery) appState.recovery = Recovery.restore(appState.recovery, j.recovery);
       if (j.scaleChangeDate) appState.scaleChangeDate = j.scaleChangeDate;
       if (j.prefs) appState.prefs = { ...appState.prefs, ...j.prefs };
       applyPrefs();
@@ -660,7 +666,7 @@
       return a.date === b.date && Math.abs(a.weight - b.weight) < 0.06;
     }
 
-    // Mjerenja koja pomoćna Android aplikacija "RP Vaga" preda iza # u adresi (težina i mast iz Health Connecta)
+    // Podaci koje pomoćna Android aplikacija "Hypertrophy Sync" preda iza # u adresi (vaga, san, puls i HRV iz Health Connecta)
     async function importFromScaleApp() {
       const m = location.hash.match(/^#hc=([\w-]+)$/);
       if (!m) return;
@@ -670,7 +676,7 @@
         if (!j || typeof j.k !== 'string' || !Array.isArray(j.w)) throw new Error('hc');
         // Bilo koja stranica može otvoriti ovakvu adresu, zato se nova aplikacija prvo potvrđuje
         if (appState.scaleAppKey !== j.k) {
-          if (!confirm('Povezati aplikaciju RP Vaga? Potvrdi samo ako si je upravo ti otvorio.')) return;
+          if (!confirm('Povezati aplikaciju Hypertrophy Sync? Potvrdi samo ako si je upravo ti otvorio.')) return;
           appState.scaleAppKey = j.k;
         }
         let added = 0;
@@ -684,11 +690,13 @@
         });
         appState.bodyLogs.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
         appState.meta.lastBodyImport = new Date().toISOString();
+        const sleep = Array.isArray(j.s) && (j.s.length || (j.d || []).length) ? Recovery.merge(appState.recovery, j.s, j.d) : null;
+        if (sleep) appState.recovery = sleep.rec;
         await dbSet(STATE_KEY, appState);
-        switchTab('body');
-        showToast(!j.w.length ? 'RENPHO još nije poslao mjerenja u Health Connect.' : added ? `Vaga uvezena. Novih mjerenja: ${added}` : 'Vaga uvezena. Nema novih mjerenja.');
+        switchTab(sleep ? 'recovery' : 'body');
+        showToast(sleep ? `Uvezeno. Novi zapisi sna: ${sleep.fresh}, nova mjerenja vage: ${added}` : !j.w.length ? 'RENPHO još nije poslao mjerenja u Health Connect.' : added ? `Vaga uvezena. Novih mjerenja: ${added}` : 'Vaga uvezena. Nema novih mjerenja.');
       } catch (e) {
-        showToast('Podaci s vage nisu stigli. Pokušaj ponovno.');
+        showToast('Podaci s mobitela nisu stigli. Pokušaj ponovno.');
       }
     }
 
@@ -823,7 +831,8 @@
         bodyLogs: appState.bodyLogs,
         fitnessLogs: appState.fitnessLogs,
         scaleChangeDate: appState.scaleChangeDate || null,
-        measures: appState.measures || []
+        measures: appState.measures || [],
+        recovery: appState.recovery || null
       };
       downloadBlob(`rp-analytics-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(payload, null, 2), 'application/json');
       showToast('JSON backup preuzet');
@@ -870,6 +879,7 @@
       appState.bodyLogs = [];
       appState.scaleChangeDate = null;
       appState.measures = [];
+      appState.recovery = null;
       appState.fitnessLogs = [];
       appState.meta = { lastWorkoutImport: null, lastBodyImport: null, lastFitnessImport: null };
       await dbSet(STATE_KEY, appState);
@@ -1912,7 +1922,7 @@
     function render() {
       destroyCharts();
       const view = document.getElementById('view');
-      document.querySelector('[data-range]').parentElement.classList.toggle('hidden', currentTab === 'body');
+      document.querySelector('[data-range]').parentElement.classList.toggle('hidden', currentTab === 'body' || currentTab === 'recovery');
       const status = document.getElementById('status-line');
       status.textContent = `${appState.workouts.length} treninga • ${appState.bodyLogs.length} mjerenja vage • ${trackerCount ? 'spojeno s trackerom' : 'lokalno'}`;
 
@@ -1921,6 +1931,7 @@
       else if (currentTab === 'exercises') { view.innerHTML = renderExercises(); drawExerciseChart(); }
       else if (currentTab === 'muscles') { view.innerHTML = renderMuscles(); drawMuscleCharts(); }
       else if (currentTab === 'body') { view.innerHTML = renderBody() + (appState.bodyLogs.length ? renderMeasures() + renderFitness() : ''); drawBodyCharts(); drawFitnessChart(); }
+      else if (currentTab === 'recovery') { view.innerHTML = '<div id="recovery" style="display:flex;flex-direction:column;gap:14px;"></div>'; Recovery.render(document.getElementById('recovery'), appState.recovery, appState.workouts); }
       else if (currentTab === 'insights') { view.innerHTML = renderInsights(); }
       else if (currentTab === 'data') { view.innerHTML = renderDataHub(); }
     }
