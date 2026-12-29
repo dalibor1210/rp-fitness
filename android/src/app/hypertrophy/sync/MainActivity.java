@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
     private static final String HISTORY = "android.permission.health.READ_HEALTH_DATA_HISTORY";
 
     private SharedPreferences prefs;
+    private TextView status;
     private JSONArray weightRows = new JSONArray();
     private final JSONArray nights = new JSONArray();
     /** datum -> [koraci Fitbit, kalorije, puls u mirovanju, koraci Oura] */
@@ -82,6 +83,7 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         prefs = getSharedPreferences("app", MODE_PRIVATE);
         TextView text = new TextView(this);
+        status = text;
         text.setText(R.string.reading);
         text.setGravity(Gravity.CENTER);
         text.setTextSize(16);
@@ -251,6 +253,8 @@ public class MainActivity extends Activity {
             send();
             return;
         }
+        // Napredak u postocima: svaka noć je jedan korak
+        status.setText(getString(R.string.reading) + " " + (i * 100 / sleep.size()) + " %");
         SleepSessionRecord s = sleep.get(i);
         String source = source(s);
         if (source == null) {
