@@ -10,7 +10,7 @@
       learnT: n => `Za ocjenu treba barem 7 ranijih noći. Zasad ih je ${n}.`, oldT: 'Otvori Hypertrophy Sync da stignu novi podaci.',
       why: { sleep: 'kraći san', hr: 'viši puls u snu', hrv: 'niži HRV' }, split: (d, w) => `Samo ${d} pokazuje: ${w}. Drugi uređaj to ne potvrđuje.`,
       note: 'Usporedba je samo s tvojim prosjekom, a nije medicinska procjena.',
-      night: 'Usporedba noći', score: 'Ocjena sna', scoreS: 'Ocjena', scoreT: 'Ocjena sna od 0 do 100 računa se jednako za oba uređaja: trajanje 50, duboki san 20, REM 20, budnost 10 bodova. Nije ista kao ocjena u aplikacijama Fitbita i Oure.', bed: 'Od – do', sleep: 'San', deep: 'Duboki', rem: 'REM', light: 'Lagani', awake: 'Budan', hr: 'Puls u snu', hrv: 'HRV', nap: 'Dnevni san',
+      night: 'Usporedba noći', score: 'Ocjena sna', scoreS: 'Ocjena', scoreT: 'Ocjena sna je približna. Prati način na koji ocjenjuju Fitbit i Oura, pa svaki uređaj ima svoju formulu. Prava ocjena u njihovim aplikacijama može biti koji bod drukčija.', bed: 'Od – do', sleep: 'San', deep: 'Duboki', rem: 'REM', light: 'Lagani', awake: 'Budan', hr: 'Puls u snu', hrv: 'HRV', nap: 'Dnevni san',
       avg: 'Male brojke: razlika prema prosjeku prethodnih 28 noći na istom uređaju.', prev: 'Prethodna noć', next: 'Sljedeća noć', noData: 'nema',
       trend: 'Fitbit i Oura kroz vrijeme', p: ['Tjedan', 'Mjesec', '3 mj.', 'Sve'], few: 'U ovom razdoblju nema podataka.', touch: 'Dodirni graf za pojedinu noć.',
       diff: (n, d, up) => `U ${n} zajedničkih noći Oura mjeri u prosjeku ${d} ${up ? 'više' : 'manje'} od Fitbita.`, same: n => `U ${n} zajedničkih noći oba uređaja u prosjeku mjere jednako.`,
@@ -28,7 +28,7 @@
       learnT: n => `Für eine Einschätzung braucht es mindestens 7 frühere Nächte. Bisher sind es ${n}.`, oldT: 'Öffne Hypertrophy Sync, um neue Daten zu holen.',
       why: { sleep: 'kürzerer Schlaf', hr: 'höherer Puls im Schlaf', hrv: 'niedrigere HRV' }, split: (d, w) => `Nur ${d} zeigt: ${w}. Das andere Gerät bestätigt das nicht.`,
       note: 'Der Vergleich gilt nur für deinen eigenen Schnitt und ist keine medizinische Beurteilung.',
-      night: 'Nächte im Vergleich', score: 'Schlafwert', scoreS: 'Wert', scoreT: 'Der Schlafwert von 0 bis 100 wird für beide Geräte gleich berechnet: Dauer 50, Tiefschlaf 20, REM 20, Wachzeit 10 Punkte. Er ist nicht derselbe wie in den Apps von Fitbit und Oura.', bed: 'Von – bis', sleep: 'Schlaf', deep: 'Tief', rem: 'REM', light: 'Leicht', awake: 'Wach', hr: 'Puls im Schlaf', hrv: 'HRV', nap: 'Mittagsschlaf',
+      night: 'Nächte im Vergleich', score: 'Schlafwert', scoreS: 'Wert', scoreT: 'Der Schlafwert ist eine Annäherung. Er folgt der Bewertung von Fitbit und Oura, daher hat jedes Gerät seine eigene Formel. Der echte Wert in deren Apps kann um einige Punkte abweichen.', bed: 'Von – bis', sleep: 'Schlaf', deep: 'Tief', rem: 'REM', light: 'Leicht', awake: 'Wach', hr: 'Puls im Schlaf', hrv: 'HRV', nap: 'Mittagsschlaf',
       avg: 'Kleine Zahlen: Abweichung vom Schnitt der 28 Nächte davor am selben Gerät.', prev: 'Vorherige Nacht', next: 'Nächste Nacht', noData: 'fehlt',
       trend: 'Fitbit und Oura im Verlauf', p: ['Woche', 'Monat', '3 Mon.', 'Alles'], few: 'In diesem Zeitraum gibt es keine Daten.', touch: 'Tippe für eine einzelne Nacht auf das Diagramm.',
       diff: (n, d, up) => `In ${n} gemeinsamen Nächten misst Oura im Schnitt ${d} ${up ? 'mehr' : 'weniger'} als Fitbit.`, same: n => `In ${n} gemeinsamen Nächten messen beide Geräte im Schnitt gleich.`,
@@ -46,7 +46,7 @@
       learnT: n => `A rating needs at least 7 earlier nights. So far there are ${n}.`, oldT: 'Open Hypertrophy Sync to bring in new data.',
       why: { sleep: 'shorter sleep', hr: 'higher sleeping heart rate', hrv: 'lower HRV' }, split: (d, w) => `Only ${d} shows: ${w}. The other device does not confirm it.`,
       note: 'This only compares you with your own average and is not a medical assessment.',
-      night: 'Night comparison', score: 'Sleep score', scoreS: 'Score', scoreT: 'The sleep score from 0 to 100 is calculated the same way for both devices: duration 50, deep sleep 20, REM 20, time awake 10 points. It is not the same as the score in the Fitbit and Oura apps.', bed: 'From – to', sleep: 'Sleep', deep: 'Deep', rem: 'REM', light: 'Light', awake: 'Awake', hr: 'Sleeping HR', hrv: 'HRV', nap: 'Nap',
+      night: 'Night comparison', score: 'Sleep score', scoreS: 'Score', scoreT: 'The sleep score is an approximation. It follows how Fitbit and Oura rate sleep, so each device has its own formula. The real score in their apps can differ by a few points.', bed: 'From – to', sleep: 'Sleep', deep: 'Deep', rem: 'REM', light: 'Light', awake: 'Awake', hr: 'Sleeping HR', hrv: 'HRV', nap: 'Nap',
       avg: 'Small numbers: difference from the average of the 28 nights before on the same device.', prev: 'Previous night', next: 'Next night', noData: 'none',
       trend: 'Fitbit and Oura over time', p: ['Week', 'Month', '3 mo.', 'All'], few: 'No data in this period.', touch: 'Tap the chart for a single night.',
       diff: (n, d, up) => `Over ${n} shared nights Oura measures ${d} ${up ? 'more' : 'less'} than Fitbit on average.`, same: n => `Over ${n} shared nights both devices measure the same on average.`,
@@ -103,12 +103,27 @@
   }
 
   // Noć = najdulji san od barem 3 sata koji je završio taj dan, ostalo je dnevni san
-  // Ocjena sna: puni bodovi za 8 h sna, 20 % dubokog, 25 % REM-a i bez budnosti
-  function score(x) {
-    if (x.deep === null || x.rem === null) return null;
-    const c = v => Math.max(0, Math.min(1, v)), wake = (x.awake || 0) / (x.sleep + (x.awake || 0));
-    return Math.round(50 * c((x.sleep - 240) / 240) + 20 * c(x.deep / x.sleep / .2) + 20 * c(x.rem / x.sleep / .25) + 10 * c(1 - wake / .15));
-  }
+  // Ocjena sna oponaša ocjene u aplikacijama. Točne formule nisu objavljene, a krivulje su namještene
+  // prema noći 30. 12. 2026. (Fitbit 82, Oura 80). Oura: težine 35/15/10, latencija i vrijeme lijeganja se ne prenose pa su stalni.
+  const curve = (v, p) => {
+    if (v <= p[0][0]) return p[0][1];
+    for (let i = 1; i < p.length; i++) if (v <= p[i][0]) return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * (v - p[i - 1][0]) / (p[i][0] - p[i - 1][0]);
+    return p[p.length - 1][1];
+  };
+  const SCORE = {
+    f: x => .6 * curve(x.sleep, [[120, 0], [240, 25], [300, 45], [360, 65], [420, 80], [480, 92], [540, 100]]) +
+      .25 * curve((x.deep + x.rem) / x.sleep, [[.05, 0], [.15, 30], [.25, 52], [.37, 68], [.45, 82], [.55, 100]]) +
+      .15 * curve(x.awake || 0, [[0, 100], [14, 75], [30, 55], [60, 25], [100, 0]]),
+    o: x => {
+      const wake = (x.awake || 0) / (x.sleep + (x.awake || 0));
+      return .35 * curve(x.sleep, [[120, 0], [240, 20], [300, 42], [360, 63], [420, 82], [480, 95], [540, 100]]) +
+        .15 * curve(wake, [[0, 90], [.05, 75], [.11, 55], [.2, 35], [.35, 10]]) +
+        .1 * curve(1 - wake, [[.5, 0], [.65, 20], [.75, 60], [.8, 70], [.85, 82], [.89, 90], [.95, 100]]) +
+        .1 * curve(x.rem, [[0, 1], [30, 30], [60, 62], [90, 85], [120, 96], [150, 100]]) +
+        .1 * curve(x.deep, [[0, 1], [15, 25], [30, 50], [45, 70], [60, 83], [75, 90], [90, 96], [120, 100]]) + .2 * 77;
+    }
+  };
+  const score = x => x.deep === null || x.rem === null ? null : Math.round(SCORE[x.src](x));
   function nights(rec) {
     const out = { f: new Map(), o: new Map() }, naps = { f: new Map(), o: new Map() };
     ((rec && rec.sleeps) || []).forEach(y => {
@@ -341,5 +356,5 @@
       svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { rd.innerHTML = readout(C.S); xl.setAttribute('visibility', 'hidden'); } });
     }
   }
-  window.Recovery = { merge, restore, render, _forms: forms, _nights: nights };
+  window.Recovery = { _score: score, merge, restore, render, _forms: forms, _nights: nights };
 })();
