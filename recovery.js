@@ -124,9 +124,21 @@
     }
   };
   const score = x => x.deep === null || x.rem === null ? null : Math.round(SCORE[x.src](x));
+  // Uređaj zna noć s duljim buđenjem zapisati u više dijelova. Stanka do 60 min je budnost, a ne novi san.
+  function joined(sleeps) {
+    const out = [], last = {};
+    sleeps.slice().sort((a, b) => a.start - b.start).forEach(y => {
+      const p = last[y.src], gap = p ? y.start - p.end : 1e9;
+      if (!p || gap > 60 || y.end - p.start >= 1440) { out.push(last[y.src] = { ...y }); return; }
+      const sum = k => p[k] === null || y[k] === null ? null : p[k] + y[k];
+      const avg = k => p[k] === null ? y[k] : y[k] === null ? p[k] : Math.round((p[k] * p.sleep + y[k] * y.sleep) / (p.sleep + y.sleep));
+      Object.assign(p, { hr: avg('hr'), hrv: avg('hrv'), deep: sum('deep'), rem: sum('rem'), light: sum('light'), awake: (p.awake || 0) + (y.awake || 0) + Math.max(0, gap), sleep: p.sleep + y.sleep, end: Math.max(p.end, y.end), date: y.date });
+    });
+    return out;
+  }
   function nights(rec) {
     const out = { f: new Map(), o: new Map() }, naps = { f: new Map(), o: new Map() };
-    ((rec && rec.sleeps) || []).forEach(y => {
+    joined((rec && rec.sleeps) || []).forEach(y => {
       const x = { ...y, score: score(y) }, cur = out[x.src].get(x.date), nap = v => naps[x.src].set(x.date, (naps[x.src].get(x.date) || 0) + v);
       if (x.end - x.start < 180) return nap(x.sleep);
       if (cur && cur.sleep >= x.sleep) return nap(x.sleep);
