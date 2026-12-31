@@ -104,15 +104,15 @@
 
   // Noć = najdulji san od barem 3 sata koji je završio taj dan, ostalo je dnevni san
   // Ocjena sna oponaša ocjene u aplikacijama. Točne formule nisu objavljene, a krivulje su namještene
-  // prema noći 30. 12. 2026. (Fitbit 82, Oura 80). Oura: težine 35/15/10, latencija i vrijeme lijeganja se ne prenose pa su stalni.
+  // prema noćima 17., 30. i 31. 12. 2026. (Fitbit 61, 82, 77). Oura: težine 35/15/10, latencija i vrijeme lijeganja se ne prenose pa su stalni.
   const curve = (v, p) => {
     if (v <= p[0][0]) return p[0][1];
     for (let i = 1; i < p.length; i++) if (v <= p[i][0]) return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * (v - p[i - 1][0]) / (p[i][0] - p[i - 1][0]);
     return p[p.length - 1][1];
   };
   const SCORE = {
-    f: x => .6 * curve(x.sleep, [[120, 0], [240, 25], [300, 45], [360, 65], [420, 80], [480, 92], [540, 100]]) +
-      .25 * curve((x.deep + x.rem) / x.sleep, [[.05, 0], [.15, 30], [.25, 52], [.37, 68], [.45, 82], [.55, 100]]) +
+    f: x => .6 * curve(x.sleep, [[120, 0], [240, 26], [300, 47], [350, 64], [420, 80], [470, 90], [540, 91], [600, 92]]) +
+      .25 * curve((x.deep + x.rem) / x.sleep, [[.05, 0], [.15, 30], [.25, 45], [.31, 53], [.37, 68], [.45, 82], [.55, 100]]) +
       .15 * curve(x.awake || 0, [[0, 100], [14, 75], [30, 55], [60, 25], [100, 0]]),
     o: x => {
       const wake = (x.awake || 0) / (x.sleep + (x.awake || 0));
