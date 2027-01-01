@@ -1,5 +1,5 @@
-// Hypertrophy Tracker - Offline PWA Service Worker (v54 GitHub Pages)
-const CACHE_NAME = 'rp-hypertrophy-cache-v54-gh';
+// Hypertrophy Tracker - Offline PWA Service Worker (v55 GitHub Pages)
+const CACHE_NAME = 'rp-hypertrophy-cache-v55-gh';
 const SHARE_CACHE = 'rp-shared-file';
 const ASSETS = ['./', './index.html', './analytics.html', './i18n.js', './body-chart.js', './recovery.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 

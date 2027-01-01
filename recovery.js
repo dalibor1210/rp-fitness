@@ -104,7 +104,7 @@
 
   // Noć = najdulji san od barem 3 sata koji je završio taj dan, ostalo je dnevni san
   // Ocjena sna oponaša ocjene u aplikacijama. Točne formule nisu objavljene, a krivulje su namještene
-  // prema noćima 17., 30. i 31. 12. 2026. (Fitbit 61, 82, 77). Oura: težine 35/15/10, latencija i vrijeme lijeganja se ne prenose pa su stalni.
+  // prema noćima 17., 30. i 31. 12. 2026. te 1. 1. 2027. (Fitbit 61, 82, 77, 80; Oura 55, 80, oko 86, 90). Oura: težine 35/15/10, vrijeme lijeganja je prosjek, a latencija se procjenjuje iz budnosti.
   const curve = (v, p) => {
     if (v <= p[0][0]) return p[0][1];
     for (let i = 1; i < p.length; i++) if (v <= p[i][0]) return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * (v - p[i - 1][0]) / (p[i][0] - p[i - 1][0]);
@@ -116,11 +116,12 @@
       .15 * curve(x.awake || 0, [[0, 100], [14, 75], [30, 55], [60, 25], [100, 0]]),
     o: x => {
       const wake = (x.awake || 0) / (x.sleep + (x.awake || 0));
-      return .35 * curve(x.sleep, [[120, 0], [240, 20], [300, 42], [360, 63], [420, 82], [480, 95], [540, 100]]) +
-        .15 * curve(wake, [[0, 90], [.05, 75], [.11, 55], [.2, 35], [.35, 10]]) +
-        .1 * curve(1 - wake, [[.5, 0], [.65, 20], [.75, 60], [.8, 70], [.85, 82], [.89, 90], [.95, 100]]) +
-        .1 * curve(x.rem, [[0, 1], [30, 30], [60, 62], [90, 85], [120, 96], [150, 100]]) +
-        .1 * curve(x.deep, [[0, 1], [15, 25], [30, 50], [45, 70], [60, 83], [75, 90], [90, 96], [120, 100]]) + .2 * 77;
+      // Točke su očitane s traka u aplikaciji Oura. Mirnoća ovisi o pokretima i ne može se izračunati iz faza, pa je prosjek.
+      return .35 * curve(x.sleep, [[120, 0], [240, 30], [314, 53.5], [430, 83.6], [462, 90.6], [480, 95.5], [540, 100]]) + .15 * 66 +
+        .1 * curve(1 - wake, [[.5, 20], [.65, 50], [.78, 78.5], [.89, 89.6], [.95, 97]]) +
+        .1 * curve(x.rem, [[0, 1], [30, 25], [57, 53.5], [100, 94.6], [125, 97.6], [150, 100]]) +
+        .1 * curve(x.deep, [[0, 1], [30, 38], [47, 62.5], [62, 83.6], [66, 88.5], [83, 96.6], [120, 100]]) +
+        .1 * 82 + .1 * curve(x.awake || 0, [[0, 75], [20, 90], [50, 85], [60, 72], [87, 9], [120, 1]]);
     }
   };
   const score = x => x.deep === null || x.rem === null ? null : Math.round(SCORE[x.src](x));
